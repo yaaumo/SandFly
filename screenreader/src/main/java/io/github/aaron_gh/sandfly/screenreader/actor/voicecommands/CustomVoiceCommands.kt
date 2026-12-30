@@ -37,8 +37,47 @@ object CustomVoiceCommands {
 
   @JvmStatic fun newId(): String = UUID.randomUUID().toString()
 
+  /**
+   * Sudanese phrasing seeded on a fresh install, so the commands work before anyone teaches
+   * them. Added by the yaaumo/SandFly fork (Apache-2.0, same licence as the rest of the app);
+   * upstream SandFly ships no defaults here.
+   */
+  private val SUDANESE_DEFAULTS: List<Entry> =
+    listOf(
+    Entry("sd-01", "اقرا لي من فوق", "READ_FROM_TOP"),
+    Entry("sd-02", "اقرا من هنا", "READ_FROM_CURRENT"),
+    Entry("sd-03", "العنصر البعدو", "NEXT"),
+    Entry("sd-04", "العنصر القبلو", "PREVIOUS"),
+    Entry("sd-05", "ارجع ورا", "BACK"),
+    Entry("sd-06", "روح للبيت", "HOME"),
+    Entry("sd-07", "التطبيقات المفتوحة", "OVERVIEW"),
+    Entry("sd-08", "انزل تحت", "SCROLL_DOWN"),
+    Entry("sd-09", "اطلع فوق", "SCROLL_UP"),
+    Entry("sd-10", "روح لآخر الشاشة", "SCROLL_TO_BOTTOM"),
+    Entry("sd-11", "روح لأول الشاشة", "SCROLL_TO_TOP"),
+    Entry("sd-12", "فتش في الشاشة", "SCREEN SEARCH"),
+    Entry("sd-13", "اقرا الإشعارات", "READ_NOTIFICATIONS"),
+    Entry("sd-14", "آخر إشعار شنو", "READ_LAST_NOTIFICATION"),
+    Entry("sd-15", "افتح الإشعارات", "NOTIFICATIONS"),
+    Entry("sd-16", "افتح الإعدادات السريعة", "QUICK_SETTINGS"),
+    Entry("sd-17", "قائمة ساندفلاي", "TALKBACK_BREAKOUT"),
+    Entry("sd-18", "دوس", "PERFORM_CLICK_ACTION"),
+    Entry("sd-19", "دوس مرتين", "PERFORM_DOUBLE_CLICK_ACTION"),
+    Entry("sd-20", "اضغط مطول", "PERFORM_LONG_CLICK_ACTION"),
+    Entry("sd-21", "شغل الصوت", "MEDIA_CONTROL"),
+    Entry("sd-22", "علّي الصوت", "INCREASE_VOLUME"),
+    Entry("sd-23", "وطّي الصوت", "DECREASE_VOLUME"),
+    Entry("sd-24", "الأغنية البعدها", "NEXT_TRACK"),
+    Entry("sd-25", "الأغنية القبلها", "PREVIOUS_TRACK"),
+    Entry("sd-26", "اسكت", "PAUSE_FEEDBACK"),
+    )
+
   @JvmStatic
-  fun read(prefs: SharedPreferences): List<Entry> = parse(prefs.getString(KEY, null))
+  fun read(prefs: SharedPreferences): List<Entry> {
+    val stored = prefs.getString(KEY, null)
+    if (stored.isNullOrEmpty()) return SUDANESE_DEFAULTS
+    return parse(stored)
+  }
 
   @JvmStatic
   fun write(prefs: SharedPreferences, entries: List<Entry>) {
