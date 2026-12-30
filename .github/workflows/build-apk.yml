@@ -5,10 +5,12 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+env:
+  GRADLE_OPTS: "-Xmx4g -Dorg.gradle.daemon=false"
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -18,10 +20,15 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
-      - name: Build debug APK
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android/sdk/ndk /usr/share/dotnet /opt/ghc /usr/local/share/boost || true
+          df -h /
+      - name: Build phone full debug APK only
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew :screenreader:assemblePhoneFullDebug --no-daemon --max-workers=2 --stacktrace
       - name: List APKs
         run: find . -name "*.apk" -size +1M -printf "%p %s\n"
       - name: Publish APK
@@ -29,5 +36,5 @@ jobs:
         with:
           tag_name: apk-${{ github.run_number }}
           name: SandFly debug APK build ${{ github.run_number }}
-          body: Debug APK built from the yaaumo/SandFly fork.
+          body: Phone full debug APK built from the yaaumo/SandFly fork.
           files: "**/*.apk"
