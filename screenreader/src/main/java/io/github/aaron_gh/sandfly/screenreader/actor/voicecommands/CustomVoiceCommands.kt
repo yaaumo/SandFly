@@ -41,6 +41,10 @@ object CustomVoiceCommands {
    * Sudanese phrasing seeded on a fresh install, so the commands work before anyone teaches
    * them. Added by the yaaumo/SandFly fork (Apache-2.0, same licence as the rest of the app);
    * upstream SandFly ships no defaults here.
+   *
+   * No entry here activates, sends, calls or pays: those phrases stay out so that a stray word
+   * cannot press a button. The click, double-click and long-click commands are left to the
+   * built-in phrases and to whatever the user assigns himself.
    */
   private val SUDANESE_DEFAULTS: List<Entry> =
     listOf(
@@ -61,9 +65,6 @@ object CustomVoiceCommands {
     Entry("sd-15", "افتح الإشعارات", "NOTIFICATIONS"),
     Entry("sd-16", "افتح الإعدادات السريعة", "QUICK_SETTINGS"),
     Entry("sd-17", "قائمة ساندفلاي", "TALKBACK_BREAKOUT"),
-    Entry("sd-18", "دوس", "PERFORM_CLICK_ACTION"),
-    Entry("sd-19", "دوس مرتين", "PERFORM_DOUBLE_CLICK_ACTION"),
-    Entry("sd-20", "اضغط مطول", "PERFORM_LONG_CLICK_ACTION"),
     Entry("sd-21", "شغل الصوت", "MEDIA_CONTROL"),
     Entry("sd-22", "علّي الصوت", "INCREASE_VOLUME"),
     Entry("sd-23", "وطّي الصوت", "DECREASE_VOLUME"),
