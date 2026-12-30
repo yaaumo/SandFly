@@ -21,29 +21,12 @@ jobs:
         with:
           packages: platform-tools
       - name: Free disk space
-        run: |
-          sudo rm -rf /usr/local/lib/android/sdk/ndk /usr/share/dotnet /opt/ghc /usr/local/share/boost || true
-      - name: Build phone full debug APK only
+        run: sudo rm -rf /usr/local/lib/android/sdk/ndk /usr/share/dotnet /opt/ghc /usr/local/share/boost || true
+      - name: List modules and assemble tasks
         run: |
           chmod +x gradlew
-          ./gradlew :screenreader:assemblePhoneFullDebug --no-daemon --max-workers=2 --stacktrace
-      - name: Find APKs
-        run: |
-          echo "== all apk files =="
-          find "$PWD" -name "*.apk" -type f -exec ls -lh {} \; || true
-          echo "== apk dirs =="
-          find "$PWD" -type d -name apk -path "*outputs*" || true
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: sandfly-phone-full-debug
-          path: "**/*.apk"
-          if-no-files-found: warn
-      - name: Publish APK
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: apk-${{ github.run_number }}
-          name: SandFly debug APK build ${{ github.run_number }}
-          body: Phone full debug APK built from the yaaumo/SandFly fork.
-          files: |
-            **/*.apk
+          echo "== projects =="
+          ./gradlew projects --no-daemon -q || true
+          echo "== assemble tasks =="
+          ./gradlew :screenreader:tasks --all --no-daemon -q 2>/dev/null | grep -i "^assemble" || true
+          echo "== end =="
