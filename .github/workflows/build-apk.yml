@@ -22,11 +22,22 @@ jobs:
           packages: platform-tools
       - name: Free disk space
         run: sudo rm -rf /usr/local/lib/android/sdk/ndk /usr/share/dotnet /opt/ghc /usr/local/share/boost || true
-      - name: List modules and assemble tasks
+      - name: Assemble tasks available
         run: |
           chmod +x gradlew
-          echo "== projects =="
-          ./gradlew projects --no-daemon -q || true
-          echo "== assemble tasks =="
-          ./gradlew :screenreader:tasks --all --no-daemon -q 2>/dev/null | grep -i "^assemble" || true
-          echo "== end =="
+          ./gradlew :screenreader:tasks --all --console=plain 2>&1 | grep -iE "^(assemble|bundle)" | sort -u | head -40
+      - name: Build the phone full debug APK
+        run: ./gradlew :screenreader:assemblePhoneFullDebug --console=plain --max-workers=2
+      - name: Show outputs
+        run: |
+          echo "== outputs tree =="
+          find screenreader/build/outputs -maxdepth 4 -type f 2>/dev/null | head -40
+          echo "== any apk on disk =="
+          find "$PWD" -name "*.apk" -type f -exec ls -lh {} \; 2>/dev/null || true
+      - name: Publish APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: SandFly debug APK build ${{ github.run_number }}
+          body: Phone full debug APK built from the yaaumo/SandFly fork.
+          files: "**/*.apk"
