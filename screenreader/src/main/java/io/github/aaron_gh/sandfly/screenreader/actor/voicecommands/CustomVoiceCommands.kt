@@ -33,6 +33,16 @@ object CustomVoiceCommands {
   /** The longest phrase kept. */
   const val MAX_PHRASE = 200
 
+  /** The share of a phrase that may differ before it is no longer taken for that phrase. */
+  private const val MAX_ERRORS = 0.25
+
+  /** How much closer the nearest phrase must be than the next one, or the phrase is refused. */
+  private const val MARGIN = 0.05
+
+  /** Commands never reached by a close phrase: they press something, or run a macro or a script. */
+  private val NEVER_GUESSED =
+    listOf("CLICK", "TAP", "MACRO", "SCRIPT", "SEND", "CALL", "DIAL", "DELETE", "REMOVE", "PAY", "BUY", "UNINSTALL")
+
   data class Entry(val id: String, val phrase: String, val value: String)
 
   @JvmStatic fun newId(): String = UUID.randomUUID().toString()
@@ -89,7 +99,87 @@ object CustomVoiceCommands {
   fun find(entries: List<Entry>, phrase: String, locale: Locale): Entry? {
     val normalized = VoiceGrammar.normalize(phrase, locale)
     if (normalized.isEmpty()) return null
-    return entries.firstOrNull { VoiceGrammar.normalize(it.phrase, locale) == normalized }
+    entries.firstOrNull { VoiceGrammar.normalize(it.phrase, locale) == normalized }?.let { return it }
+    return closest(entries, normalized, locale)
+  }
+
+  /**
+   * Arabic letters written one way, and diacritics dropped, so that what a recognizer heard can be
+   * compared with what was typed: the same word with or without a hamza, a shadda or a final ya
+   * comes out the same. This is a fork addition; upstream compares the normalized text only.
+   */
+  private fun fold(text: String): String {
+    val builder = StringBuilder(text.length)
+    for (ch in text) {
+      when (ch) {
+        in '\u064B'..'\u065F',
+        '\u0670',
+        '\u0640' -> Unit
+        'أ', 'إ', 'آ', 'ٱ' -> builder.append('ا')
+        'ى' -> builder.append('ي')
+        'ة' -> builder.append('ه')
+        'ؤ' -> builder.append('و')
+        'ئ' -> builder.append('ي')
+        else -> builder.append(ch)
+      }
+    }
+    return builder.toString()
+  }
+
+  /** The number of single-character edits that turn [a] into [b]. */
+  private fun distance(a: String, b: String): Int {
+    var previous = IntArray(b.length + 1) { it }
+    var current = IntArray(b.length + 1)
+    for (i in 1..a.length) {
+      current[0] = i
+      for (j in 1..b.length) {
+        val substitution = previous[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1
+        current[j] = minOf(previous[j] + 1, current[j - 1] + 1, substitution)
+      }
+      val swap = previous
+      previous = current
+      current = swap
+    }
+    return previous[b.length]
+  }
+
+  /**
+   * The entry that a phrase close to [normalized] most likely means, or null. A recognizer rarely
+   * writes a phrase exactly as it was typed, so the closest phrase is taken when it is within
+   * [MAX_ERRORS] of the heard text and no other phrase is nearly as close; a near tie is refused
+   * rather than guessed, because Arabic pairs such as علي and وطي differ by one letter.
+   *
+   * Commands that press a button, or that run a macro or a script, are never guessed: they match
+   * exactly or not at all.
+   */
+  private fun closest(entries: List<Entry>, normalized: String, locale: Locale): Entry? {
+    val heard = fold(normalized)
+    if (heard.isEmpty()) return null
+    var best: Entry? = null
+    var bestRate = Double.MAX_VALUE
+    var runnerUp = Double.MAX_VALUE
+    for (entry in entries) {
+      if (!mayBeGuessed(entry.value)) continue
+      val target = fold(VoiceGrammar.normalize(entry.phrase, locale))
+      if (target.isEmpty()) continue
+      val rate = distance(target, heard).toDouble() / target.length
+      if (rate < bestRate) {
+        runnerUp = bestRate
+        bestRate = rate
+        best = entry
+      } else if (rate < runnerUp) {
+        runnerUp = rate
+      }
+    }
+    if (best == null || bestRate > MAX_ERRORS) return null
+    if (runnerUp - bestRate < MARGIN) return null
+    return best
+  }
+
+  /** Whether [value] may be reached by a close phrase rather than an exact one. */
+  private fun mayBeGuessed(value: String): Boolean {
+    val id = value.uppercase(Locale.ROOT)
+    return NEVER_GUESSED.none { id.contains(it) }
   }
 
   internal fun parse(json: String?): List<Entry> {
