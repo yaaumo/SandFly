@@ -1,0 +1,29 @@
+name: apk2
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: chmod +x gradlew
+      - run: ./gradlew :assemblePhoneFullDebug --no-daemon
+      - name: Collect APKs
+        run: |
+          mkdir -p dist
+          find . -name "*.apk" -type f -exec cp -v {} dist/ \;
+          ls -lh dist
+          test -n "$(ls -A dist)"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          files: dist/*.apk
+# end
