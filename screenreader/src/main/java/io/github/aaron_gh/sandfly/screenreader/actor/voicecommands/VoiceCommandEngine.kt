@@ -53,6 +53,12 @@ class VoiceCommandEngine(
 
   private var phrases: Pair<Locale, VoiceGrammar.Phrases>? = null
 
+  /** Listens again for the answer to a confirmation, when the service has a voice command actor. */
+  private var actor: VoiceCommandActor? = null
+
+  /** The steps waiting for a spoken yes, or null when nothing is waiting. */
+  private var pending: List<VoiceStep>? = null
+
   /** Handles [said], the text recognized. */
   fun handle(said: String) {
     VoicePlanRunner.stop()
@@ -83,8 +89,35 @@ class VoiceCommandEngine(
   /** Stops the command running and drops results still to come, as when the service stops. */
   fun stop() {
     generation++
+    pending = null
     VoicePlanRunner.stop()
     ai?.cancel()
+  }
+
+  /** Sets what listens again for the answer to a confirmation. */
+  fun setActor(actor: VoiceCommandActor) {
+    this.actor = actor
+  }
+
+  /**
+   * Runs the steps waiting for an answer, when [said] is a yes, and drops them otherwise. A
+   * confirmation that isn't answered leaves nothing to run, so silence cancels.
+   */
+  fun handleConfirmation(said: String) {
+    val steps = pending ?: return
+    pending = null
+    if (isYes(said)) {
+      VoicePlanRunner.run(service, steps, locale(), legacy = { text -> processor.handleIfRecognized(text) })
+    } else {
+      say(service.getString(R.string.voice_confirm_cancelled))
+    }
+  }
+
+  /** Drops the steps waiting for an answer, as when nothing was heard, and says so. */
+  fun cancelConfirmation() {
+    if (pending == null) return
+    pending = null
+    say(service.getString(R.string.voice_confirm_cancelled))
   }
 
   /**
@@ -122,7 +155,52 @@ class VoiceCommandEngine(
   }
 
   private fun run(steps: List<VoiceStep>, locale: Locale) {
+    val risky = steps.firstOrNull { isRisky(it) }
+    if (risky != null && pending == null) {
+      askConfirmation(steps, risky, locale)
+      return
+    }
     VoicePlanRunner.run(service, steps, locale, legacy = { text -> processor.handleIfRecognized(text) })
+  }
+
+  /**
+   * Says what [step] will do and listens for a yes. Nothing runs until it is heard: silence, a no,
+   * or another command cancels it. Fork addition, so that a misheard command cannot press a button,
+   * send a message or place a call on its own.
+   */
+  private fun askConfirmation(steps: List<VoiceStep>, step: VoiceStep, locale: Locale) {
+    pending = steps
+    val what =
+      when (step) {
+        is VoiceStep.Tap -> step.label
+        is VoiceStep.Command -> step.label
+        is VoiceStep.Call -> service.getString(R.string.voice_confirm_call, step.who)
+        is VoiceStep.Message ->
+          service.getString(R.string.voice_confirm_message, step.who ?: step.whoAndText ?: "")
+        else -> ""
+      }
+    say(service.getString(R.string.voice_confirm_question, what))
+    // The microphone opens after the question is spoken, or the question would be recorded.
+    mainHandler.postDelayed(
+      { if (pending === steps) actor?.listenForConfirmation() },
+      CONFIRM_DELAY_MS,
+    )
+  }
+
+  /** Whether [step] does something that cannot be taken back, such as pressing, calling or sending. */
+  private fun isRisky(step: VoiceStep): Boolean =
+    when (step) {
+      is VoiceStep.Tap,
+      is VoiceStep.Call,
+      is VoiceStep.Message -> true
+      is VoiceStep.Command -> RISKY_COMMANDS.any { step.value.uppercase(Locale.ROOT).contains(it) }
+      else -> false
+    }
+
+  /** Whether [said] answers a confirmation with a yes. */
+  private fun isYes(said: String): Boolean {
+    val text = VoiceGrammar.normalize(said, locale())
+    return YES_WORDS.any { text == it || text.startsWith("$it ") }
   }
 
   private fun askAi(id: Int, said: String, phrase: String?, targets: VoiceTargets, locale: Locale) {
@@ -241,6 +319,17 @@ class VoiceCommandEngine(
       }
 
     private const val IDLE_SECONDS = 30L
+
+    /** How long the question is spoken before the microphone opens for the answer. */
+    private const val CONFIRM_DELAY_MS = 2200L
+
+    /** Command values that press something, call, send, delete or pay, and are confirmed first. */
+    private val RISKY_COMMANDS =
+      listOf("CLICK", "TAP", "SEND", "CALL", "DIAL", "DELETE", "REMOVE", "PAY", "BUY", "UNINSTALL", "LOCK_SCREEN")
+
+    /** What answers a confirmation with a yes, once normalized: no punctuation, lower case. */
+    private val YES_WORDS =
+      listOf("ايوه", "أيوه", "ايوة", "نعم", "اكد", "أكد", "صح", "تمام", "ماشي", "yes", "yeah", "ok", "okay")
 
     /** Whether voice commands that the phrase patterns don't understand go to the AI service. */
     @JvmStatic
