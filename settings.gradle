@@ -41,6 +41,7 @@ include ':screenreader'
 include ':utils'
 include ':proguard'
 include ':whisper'
+include ':tinyasr'
 include ':hunspell'
 include ':whisperopencl'
 project(':whisperopencl').projectDir = new File('whisper-opencl')
