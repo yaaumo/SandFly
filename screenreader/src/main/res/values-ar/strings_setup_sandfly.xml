@@ -1,17 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="setup_step_of">الخطوة <xliff:g id="number" example="2">%1$d</xliff:g> من <xliff:g id="total" example="12">%2$d</xliff:g></string>
+    <string name="setup_step_of">الخطوة <xliff:g id="number" example="2">%1$d</xliff:g> من <xliff:g id="total" example="10">%2$d</xliff:g></string>
     <string name="setup_welcome_title">أهلاً بك في ساندفلاي</string>
     <string name="setup_welcome_body">هذا عرض قصير لإعداد التطبيق أول مرة. كل خطوة تسأل عن شيء واحد، ويمكن تخطيها. يمكن لشخص مبصر أن يساعدك في المرة الأولى، وبعدها تستخدم التطبيق لوحدك.</string>
     <string name="setup_who_helper">يوجد شخص يساعدني الآن</string>
     <string name="setup_who_alone">أنا أعمل هذا لوحدي</string>
+    <string name="setup_tts_missing">لا يوجد صوت عربي لقراءة الشاشة على هذا الهاتف، لذلك لن تُقرأ الخطوات بصوت. يمكن للمساعد تثبيت صوت من الإعدادات، اللغة والإدخال، تحويل النص إلى كلام.</string>
     <string name="setup_voice_title">تجربة الميكروفون</string>
-    <string name="setup_voice_body">قل بضع كلمات بعد النغمة. سيعرض الهاتف ما سمعه.</string>
-    <string name="setup_voice_try">جرّب الميكروفون</string>
-    <string name="setup_voice_prompt">قل بضع كلمات</string>
+    <string name="setup_voice_body">هذا يسجل أربع ثوانٍ ويعيد تشغيلها، لتسمع أن الميكروفون يعمل. لا يستخدم مُعرّف الكلام في الهاتف، لأن ما تقوله يُختبر لاحقاً بمُعرّف ساندفلاي نفسه.</string>
+    <string name="setup_voice_record">سجّل أربع ثوانٍ</string>
+    <string name="setup_voice_recording">جاري التسجيل. تحدث الآن.</string>
+    <string name="setup_voice_recorded">تم التسجيل. سيُعاد تشغيله الآن.</string>
+    <string name="setup_voice_record_failed">لم يعمل الميكروفون. تأكد أن تطبيقاً آخر لا يستخدمه، ثم حاول مرة أخرى.</string>
+    <string name="setup_voice_none">لم يُسمع شيء.</string>
     <string name="setup_voice_heard">سمع الهاتف: <xliff:g id="text" example="مرحبا">%1$s</xliff:g></string>
-    <string name="setup_voice_none">لم يُسمع شيء. يمكنك المحاولة مرة أخرى أو تخطي هذه الخطوة.</string>
-    <string name="setup_voice_missing">لا يوجد مُعرّف كلام مثبت على هذا الهاتف. يمكنك تخطي هذه الخطوة، وساندفلاي يستطيع استخدام المُعرّف الخاص به لاحقاً.</string>
+    <string name="setup_service_title">تشغيل ساندفلاي</string>
+    <string name="setup_service_body">يحتاج ساندفلاي إلى خدمة الوصول في أندرويد ليقرأ الشاشة. افتح إعدادات الوصول، اختر ساندفلاي، وشغّله. ثم ارجع إلى هنا.</string>
+    <string name="setup_service_opening">جاري فتح إعدادات الوصول.</string>
+    <string name="setup_service_on">ساندفلاي يعمل.</string>
+    <string name="setup_service_off">ساندفلاي ما زال متوقفاً. افتح إعدادات الوصول وشغّله، أو تخطَّ هذه الخطوة.</string>
+    <string name="setup_open_accessibility">افتح إعدادات الوصول</string>
+    <string name="setup_shortcut_title">اجعل طريقة سريعة لإيقافه</string>
+    <string name="setup_shortcut_body">في نفس إعدادات الوصول، افتح اختصار الوصول واجعله أزرار الصوت. بعد ذلك الضغط مع الاستمرار على زرّي الصوت يوقف ساندفلاي فوراً، في أي مكان، حتى وهو يتحدث.</string>
+    <string name="setup_mic_title">السماح بالميكروفون</string>
+    <string name="setup_mic_body">ساندفلاي يستمع فقط عندما تطلب ذلك، أو عندما يكون الوضع الحرّ مفعلاً.</string>
+    <string name="setup_phone_title">السماح بالمكالمات</string>
+    <string name="setup_phone_body">هذا يسمح لأمر صوتي بإجراء مكالمة. لا يُجرى أي اتصال إلا إذا طلبت ذلك.</string>
+    <string name="setup_contacts_title">السماح بجهات الاتصال</string>
+    <string name="setup_contacts_body">هذا يسمح لأمر صوتي بالعثور على شخص بالاسم.</string>
+    <string name="setup_allow_mic">السماح بالميكروفون</string>
+    <string name="setup_allow_phone">السماح بالمكالمات</string>
+    <string name="setup_allow_contacts">السماح بجهات الاتصال</string>
+    <string name="setup_permission_already">مسموح مسبقاً.</string>
+    <string name="setup_permission_granted">تم السماح.</string>
+    <string name="setup_permission_refused">لم يُسمح. يمكنك السماح لاحقاً من إعدادات أندرويد، أو تخطي هذه الخطوة.</string>
+    <string name="setup_model_title">تنزيل نموذج الكلام</string>
+    <string name="setup_model_body">مُعرّف ساندفلاي الخاص، ويسبر بيس، حجمه حوالي ستين ميغابايت ويعمل بدون إنترنت بعد تنزيله.</string>
+    <string name="setup_download_model">نزّل ويسبر بيس</string>
+    <string name="setup_model_downloading">جاري التنزيل. قد يأخذ عدة دقائق.</string>
+    <string name="setup_model_percent">تم تنزيل <xliff:g id="percent" example="50">%1$d</xliff:g> بالمئة.</string>
+    <string name="setup_model_done">النموذج جاهز.</string>
+    <string name="setup_model_failed">فشل التنزيل. تحقق من الاتصال بالإنترنت وحاول مرة أخرى، أو تخطَّ هذه الخطوة.</string>
+    <string name="setup_say_title">قل شيئاً</string>
+    <string name="setup_say_body">الآن قل بضع كلمات وسيعيد ساندفلاي ما فهمه. هذا هو المُعرّف الذي سيستخدمه التطبيق.</string>
+    <string name="setup_say_start">استمع لي</string>
+    <string name="setup_say_listening">جاري الاستماع. تحدث الآن.</string>
+    <string name="setup_say_needs_service">يجب أن يكون ساندفلاي مفعلاً لهذه التجربة. شغّله من إعدادات الوصول، أو تخطَّ هذه الخطوة.</string>
     <string name="setup_done_title">الإعداد على وشك الانتهاء</string>
     <string name="setup_done_body">بقية خطوات الإعداد قيد التجهيز.</string>
     <string name="setup_next">التالي</string>
