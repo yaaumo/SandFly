@@ -197,10 +197,15 @@ class VoiceCommandEngine(
       else -> false
     }
 
-  /** Whether [said] answers a confirmation with a yes. */
+  /**
+   * Whether [said] answers a confirmation with a yes. Only the word alone counts: with the
+   * microphone open, ordinary talk such as "تمام" or "ماشي" must not confirm a call or a delete,
+   * and a no anywhere in the answer cancels.
+   */
   private fun isYes(said: String): Boolean {
     val text = VoiceGrammar.normalize(said, locale())
-    return YES_WORDS.any { text == it || text.startsWith("$it ") }
+    if (NO_WORDS.any { text == it || text.startsWith("$it ") }) return false
+    return YES_WORDS.any { text == it }
   }
 
   private fun askAi(id: Int, said: String, phrase: String?, targets: VoiceTargets, locale: Locale) {
@@ -327,9 +332,11 @@ class VoiceCommandEngine(
     private val RISKY_COMMANDS =
       listOf("CLICK", "TAP", "SEND", "CALL", "DIAL", "DELETE", "REMOVE", "PAY", "BUY", "UNINSTALL", "LOCK_SCREEN")
 
-    /** What answers a confirmation with a yes, once normalized: no punctuation, lower case. */
-    private val YES_WORDS =
-      listOf("ايوه", "أيوه", "ايوة", "نعم", "اكد", "أكد", "صح", "تمام", "ماشي", "yes", "yeah", "ok", "okay")
+    /** What answers a confirmation with a yes, and only when said alone. */
+    private val YES_WORDS = listOf("ايوه", "أيوه", "ايوة", "نعم", "اكد", "أكد", "yes")
+
+    /** What cancels a confirmation, wherever it comes in the answer. */
+    private val NO_WORDS = listOf("لا", "الغاء", "إلغاء", "no", "cancel")
 
     /** Whether voice commands that the phrase patterns don't understand go to the AI service. */
     @JvmStatic
