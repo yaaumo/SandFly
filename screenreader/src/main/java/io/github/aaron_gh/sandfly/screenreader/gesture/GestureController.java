@@ -124,6 +124,7 @@ import io.github.aaron_gh.sandfly.screenreader.commands.ButtonCommands;
 import io.github.aaron_gh.sandfly.screenreader.commands.Commands;
 import io.github.aaron_gh.sandfly.screenreader.screengrid.ScreenGrid;
 import io.github.aaron_gh.sandfly.screenreader.commands.RemovedCommands;
+import io.github.aaron_gh.sandfly.screenreader.handsfree.HandsFreeSession;
 import io.github.aaron_gh.sandfly.screenreader.SandFlyService;
 import io.github.aaron_gh.sandfly.screenreader.actor.ContinuousCopy;
 import io.github.aaron_gh.sandfly.screenreader.actor.DocumentEdgeEdit;
@@ -2058,6 +2059,26 @@ public class GestureController {
     } else if (action.equals(
         service.getString(R.string.shortcut_value_nvda_remote_gesture_keys))) {
       NvdaRemote.toggleGestureKeys();
+    } else if (action.equals(service.getString(R.string.shortcut_value_hands_free))) {
+      int message;
+      if (HandsFreeSession.isRunning) {
+        HandsFreeSession.stop(service);
+        message = R.string.hands_free_now_off;
+      } else {
+        switch (HandsFreeSession.start(service)) {
+          case ON:
+            message = R.string.hands_free_now_on;
+            break;
+          case NO_DICTATION:
+            message = R.string.hands_free_no_dictation;
+            break;
+          default:
+            message = R.string.hands_free_low_memory;
+            break;
+        }
+      }
+      result =
+          pipeline.returnFeedback(eventId, Feedback.requestedSpeech(service.getString(message)));
     } else if (action.equals(service.getString(R.string.shortcut_value_toggle_scripts))) {
       @Nullable Boolean scriptsOn = Scripts.toggleAll();
       int message =
