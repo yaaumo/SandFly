@@ -449,4 +449,9 @@
   <!-- Fork addition: why the hands-free mode cannot start. -->
   <string name="hands_free_no_dictation">Hands-free needs a speech recognizer. Choose one under Typing, Dictation.</string>
   <string name="hands_free_low_memory">Not enough free memory for hands-free. Close some apps and try again.</string>
+  <!-- Fork addition: the hands-free mode, which listens for the wake phrase without a gesture. -->
+  <string name="shortcut_value_hands_free">HANDS_FREE</string>
+  <string name="shortcut_hands_free">Turn hands-free on or off</string>
+  <string name="hands_free_now_on">Hands-free on. Say the wake phrase, then your command.</string>
+  <string name="hands_free_now_off">Hands-free off. The microphone is closed.</string>
 </resources>
