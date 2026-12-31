@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- Fork addition: runs the first-run setup again. -->
   <io.github.aaron_gh.sandfly.material.preference.AccessibilitySuitePreference
       android:key="pref_run_setup"
@@ -10,7 +12,6 @@
         android:targetClass="io.github.aaron_gh.sandfly.screenreader.setup.SetupActivity" />
   </io.github.aaron_gh.sandfly.material.preference.AccessibilitySuitePreference>
 
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
   <io.github.aaron_gh.sandfly.material.preference.AccessibilitySuitePreference
       android:key="@string/pref_survey_setting_entry_point_key"
       android:title="@string/survey_setting_title" />
