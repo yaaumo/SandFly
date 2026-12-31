@@ -42,6 +42,7 @@ import io.github.aaron_gh.sandfly.screenreader.gesture.GestureLayoutActivity
 import io.github.aaron_gh.sandfly.screenreader.gesture.GestureMirroring
 import io.github.aaron_gh.sandfly.screenreader.handsfree.HandsFreeSession
 import io.github.aaron_gh.sandfly.screenreader.trainer.GestureTrainerActivity
+import io.github.aaron_gh.sandfly.screenreader.dictation.WhisperEngines
 import io.github.aaron_gh.sandfly.screenreader.dictation.WhisperModels
 import io.github.aaron_gh.sandfly.utils.AccessibilityServiceCompatUtils
 import io.github.aaron_gh.sandfly.utils.SharedPreferencesUtils
@@ -74,6 +75,8 @@ class SetupActivity : Activity() {
   private var arabicVoice = false
   private var player: MediaPlayer? = null
   private var step = STEP_WELCOME
+  // The model this run of the wizard downloads and uses: Whisper Base, or TinyASR for Arabic.
+  private var setupModel = WhisperModels.Model.BASE
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -257,7 +260,15 @@ class SetupActivity : Activity() {
       }
       STEP_MODEL -> {
         if (modelReady()) addButton(R.string.setup_next) { goTo(STEP_SAY) }
-        else addButton(R.string.setup_download_model) { downloadModel() }
+        else {
+          addButton(R.string.setup_download_model) { downloadModel(WhisperModels.Model.BASE) }
+          // The phone's own Arabic engine, when this build carries its library.
+          if (WhisperEngines.tinyAsrAvailable()) {
+            addButton(R.string.setup_download_tinyasr) {
+              downloadModel(WhisperModels.Model.TINYASR_AR)
+            }
+          }
+        }
       }
       STEP_SAY -> {
         addButton(R.string.setup_say_start) { sayPhrase() }
@@ -455,30 +466,31 @@ class SetupActivity : Activity() {
     }
   }
 
-  private fun modelReady(): Boolean = WhisperModels.get(this).isInstalled(WhisperModels.Model.BASE)
+  private fun modelReady(): Boolean = WhisperModels.get(this).isInstalled(setupModel)
 
-  private fun downloadModel() {
+  private fun downloadModel(model: WhisperModels.Model) {
     val models = WhisperModels.get(this)
-    if (models.isInstalled(WhisperModels.Model.BASE)) {
-      models.setActive(WhisperModels.Model.BASE)
+    setupModel = model
+    if (models.isInstalled(model)) {
+      models.setActive(model)
       goTo(STEP_SAY)
       return
     }
     if (models.state is WhisperModels.State.Downloading) {
-      waitForModel(models, 0)
+      waitForModel(models, 0, model)
       return
     }
-    models.setActive(WhisperModels.Model.BASE)
-    models.startDownload(WhisperModels.Model.BASE)
+    models.setActive(model)
+    models.startDownload(model)
     say(R.string.setup_model_downloading)
-    waitForModel(models, 0)
+    waitForModel(models, 0, model)
   }
 
   /** Says how the download is going every quarter, then says when the model is there. */
-  private fun waitForModel(models: WhisperModels, lastQuarter: Int) {
+  private fun waitForModel(models: WhisperModels, lastQuarter: Int, model: WhisperModels.Model) {
     title.postDelayed(
       {
-        if (models.isInstalled(WhisperModels.Model.BASE)) {
+        if (models.isInstalled(model)) {
           say(R.string.setup_model_done)
           render()
           return@postDelayed
@@ -489,10 +501,10 @@ class SetupActivity : Activity() {
             if (quarter > lastQuarter && quarter in 1..3) {
               say(getString(R.string.setup_model_percent, quarter * 25))
             }
-            waitForModel(models, maxOf(quarter, lastQuarter))
+            waitForModel(models, maxOf(quarter, lastQuarter), model)
           }
           is WhisperModels.State.Failed -> say(R.string.setup_model_failed)
-          else -> waitForModel(models, lastQuarter)
+          else -> waitForModel(models, lastQuarter, model)
         }
       },
       1000,
