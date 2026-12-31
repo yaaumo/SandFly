@@ -2077,8 +2077,8 @@ public class GestureController {
             break;
         }
       }
-      result =
-          pipeline.returnFeedback(eventId, Feedback.requestedSpeech(service.getString(message)));
+      // Spoken when the phone can speak Arabic, a short tone when it cannot, so never silent.
+      result = pipeline.returnFeedback(eventId, HandsFreeSession.feedbackFor(service, message));
     } else if (action.equals(service.getString(R.string.shortcut_value_toggle_scripts))) {
       @Nullable Boolean scriptsOn = Scripts.toggleAll();
       int message =
