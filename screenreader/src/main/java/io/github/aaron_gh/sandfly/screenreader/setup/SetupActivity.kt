@@ -36,11 +36,10 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import io.github.aaron_gh.sandfly.libraries.utils.compat.AccessibilityServiceCompatUtils
 import io.github.aaron_gh.sandfly.screenreader.R
-import io.github.aaron_gh.sandfly.screenreader.SandFlyService
 import io.github.aaron_gh.sandfly.screenreader.dictation.SandflyDictation
 import io.github.aaron_gh.sandfly.screenreader.dictation.WhisperModels
+import io.github.aaron_gh.sandfly.utils.AccessibilityServiceCompatUtils
 import io.github.aaron_gh.sandfly.utils.SharedPreferencesUtils
 import java.io.File
 import java.util.Locale
@@ -380,7 +379,8 @@ class SetupActivity : Activity() {
   }
 
   private fun isServiceOn(): Boolean =
-    AccessibilityServiceCompatUtils.isAccessibilityServiceEnabled(this, SandFlyService::class.java)
+    AccessibilityServiceCompatUtils.isAccessibilityServiceEnabled(
+      this, AccessibilityServiceCompatUtils.Constants.SANDFLY_SERVICE.flattenToShortString())
 
   private fun ask(permission: String, next: Int) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
