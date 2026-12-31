@@ -80,6 +80,7 @@ class SetupActivity : Activity() {
     step = prefs(this).getInt(KEY_STEP, STEP_WELCOME)
     if (step < 0 || step >= STEP_COUNT) step = STEP_WELCOME
     setContentView(buildLayout())
+    render()
     startSpeech()
   }
 
@@ -111,6 +112,8 @@ class SetupActivity : Activity() {
       if (!arabicVoice) engine.setLanguage(Locale.getDefault())
       ttsReady = true
       if (!arabicVoice) voiceWarning.text = getString(R.string.setup_tts_missing)
+      // The screen was built before the engine was ready; say the step now that it can speak.
+      speak(currentSpokenText())
     }
   }
 
