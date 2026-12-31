@@ -1554,6 +1554,11 @@ object Commands {
         )
         gesture(R.string.shortcut_value_toggle_scripts, R.string.shortcut_toggle_scripts)
         gesture(
+          R.string.shortcut_value_hands_free,
+          R.string.shortcut_hands_free,
+          available = !wear,
+        )
+        gesture(
           R.string.shortcut_value_nvda_remote_connect,
           R.string.shortcut_nvda_remote_connect,
           available = !wear,
