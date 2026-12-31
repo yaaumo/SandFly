@@ -1,0 +1,30 @@
+plugins {
+    id 'com.android.library'
+}
+
+apply from: "../shared.gradle"
+
+// Speech recognition on the phone with TinyASR, a second engine beside whisper.cpp.
+//
+// The recognizer itself is Rust. Its C library is built for each ABI by .github/workflows/apk2.yml,
+// which leaves libtinyasr.a and its header under src/main/cpp/libs/ and src/main/cpp/include/; this
+// module only compiles the JNI bridge and links that static library in. Building the Rust part needs
+// a Rust toolchain and the NDK, which Gradle does not have, so it is not part of this build.
+android {
+    namespace = "io.github.aaron_gh.sandfly.tinyasr"
+    ndkVersion = "27.3.13750724"
+    defaultConfig {
+        externalNativeBuild {
+            cmake {
+                // 16 KB page alignment, which Google Play requires of native libraries.
+                arguments "-DANDROID_STL=c++_static", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path = file('src/main/cpp/CMakeLists.txt')
+            version = "3.22.1"
+        }
+    }
+}
