@@ -629,8 +629,8 @@ class AiDictation(
     val keepMs = ModelRetention.keepLoadedMs(prefs)
     val engine =
       (if (used == Recognition.TINYASR) {
-        WhisperModels.activeTinyAsr()?.let {
-          WhisperEngines.tinyAsrTranscriber(service, WhisperModels.files(it), keepMs)
+        models.activeTinyAsr()?.let {
+          WhisperEngines.tinyAsrTranscriber(service, models.files(it), keepMs)
         }
       } else if (gigaam != null) {
         WhisperEngines.gigaamTranscriber(service, gigaam, keepMs)
