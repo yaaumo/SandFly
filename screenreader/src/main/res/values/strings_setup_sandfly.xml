@@ -37,6 +37,7 @@
     <string name="setup_model_title">Download the speech model</string>
     <string name="setup_model_body">SandFly\'s own recognition, Whisper Base, is about 60 megabytes and works without an internet connection once it is downloaded.</string>
     <string name="setup_download_model">Download Whisper Base</string>
+    <string name="setup_download_tinyasr">Download the Arabic engine (TinyASR, 31 MB)</string>
     <string name="setup_model_downloading">Downloading. This can take a few minutes.</string>
     <string name="setup_model_percent">Downloaded <xliff:g id="percent" example="50">%1$d</xliff:g> percent.</string>
     <string name="setup_model_done">The model is ready.</string>
