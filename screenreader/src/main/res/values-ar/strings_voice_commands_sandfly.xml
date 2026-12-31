@@ -348,4 +348,9 @@
     <string name="voice_commands_help_placeholder_number">الرقم</string>
     <string name="voice_commands_help_placeholder_command">الأمر</string>
     <string name="voice_commands_help_placeholder_label">العنصر</string>
+    <!-- Fork addition: what a voice command says before it presses, calls or sends, and waits for a yes. -->
+    <string name="voice_confirm_question">حأعمل: %1$s. قول أيوه ولا لا.</string>
+    <string name="voice_confirm_call">اتصال بـ%1$s</string>
+    <string name="voice_confirm_message">إرسال رسالة لي %1$s</string>
+    <string name="voice_confirm_cancelled">اتلغى، ما اتعمل حاجة.</string>
 </resources>
