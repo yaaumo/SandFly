@@ -38,6 +38,10 @@ import android.widget.ScrollView
 import android.widget.TextView
 import io.github.aaron_gh.sandfly.screenreader.R
 import io.github.aaron_gh.sandfly.screenreader.dictation.SandflyDictation
+import io.github.aaron_gh.sandfly.screenreader.gesture.GestureLayoutActivity
+import io.github.aaron_gh.sandfly.screenreader.gesture.GestureMirroring
+import io.github.aaron_gh.sandfly.screenreader.handsfree.HandsFreeSession
+import io.github.aaron_gh.sandfly.screenreader.trainer.GestureTrainerActivity
 import io.github.aaron_gh.sandfly.screenreader.dictation.WhisperModels
 import io.github.aaron_gh.sandfly.utils.AccessibilityServiceCompatUtils
 import io.github.aaron_gh.sandfly.utils.SharedPreferencesUtils
@@ -157,6 +161,10 @@ class SetupActivity : Activity() {
 
   private fun render() {
     buttons.removeAllViews()
+    if (step == STEP_DRILL) {
+      title.text = getString(titleOf(step))
+      body.text = drillText()
+    }
     stepLabel.text = getString(R.string.setup_step_of, step + 1, STEP_COUNT)
     title.text = getString(titleOf(step))
     body.text = getString(bodyOf(step))
@@ -185,6 +193,11 @@ class SetupActivity : Activity() {
       STEP_CONTACTS -> R.string.setup_contacts_title
       STEP_MODEL -> R.string.setup_model_title
       STEP_SAY -> R.string.setup_say_title
+      STEP_GESTURES -> R.string.setup_gestures_title
+      STEP_DRILL -> R.string.setup_drill_title
+      STEP_HANDS_FREE -> R.string.setup_hands_free_title
+      STEP_PRACTICE -> R.string.setup_practice_title
+      STEP_EXITS -> R.string.setup_exits_title
       else -> R.string.setup_done_title
     }
 
@@ -199,6 +212,11 @@ class SetupActivity : Activity() {
       STEP_CONTACTS -> R.string.setup_contacts_body
       STEP_MODEL -> R.string.setup_model_body
       STEP_SAY -> R.string.setup_say_body
+      STEP_GESTURES -> R.string.setup_gestures_body
+      STEP_DRILL -> R.string.setup_drill_body
+      STEP_HANDS_FREE -> R.string.setup_hands_free_body
+      STEP_PRACTICE -> R.string.setup_practice_body
+      STEP_EXITS -> R.string.setup_exits_body
       else -> R.string.setup_done_body
     }
 
@@ -240,8 +258,30 @@ class SetupActivity : Activity() {
       }
       STEP_SAY -> {
         addButton(R.string.setup_say_start) { sayPhrase() }
-        addButton(R.string.setup_next) { goTo(STEP_DONE) }
+        addButton(R.string.setup_next) { goTo(STEP_GESTURES) }
       }
+      STEP_GESTURES -> {
+        addButton(R.string.setup_open_gesture_layout) { open(GestureLayoutActivity::class.java) }
+        addButton(R.string.setup_open_trainer) { open(GestureTrainerActivity::class.java) }
+        addButton(R.string.setup_voice_first) {
+          prefs(this).edit().putBoolean(KEY_VOICE_FIRST, true).apply()
+          goTo(STEP_DRILL)
+        }
+        addButton(R.string.setup_next) { goTo(STEP_DRILL) }
+      }
+      STEP_DRILL -> {
+        addButton(R.string.setup_drill_again) { say(drillText()) }
+        addButton(R.string.setup_next) { goTo(STEP_HANDS_FREE) }
+      }
+      STEP_HANDS_FREE -> {
+        addButton(R.string.setup_hands_free_on) { turnHandsFreeOn() }
+        addButton(R.string.setup_hands_free_leave_off) { goTo(STEP_PRACTICE) }
+      }
+      STEP_PRACTICE -> {
+        addButton(R.string.setup_practice_hear) { say(practiceText()) }
+        addButton(R.string.setup_next) { goTo(STEP_EXITS) }
+      }
+      STEP_EXITS -> addButton(R.string.setup_next) { goTo(STEP_DONE) }
       else -> addButton(R.string.setup_finish) { finishSetup() }
     }
     addButton(R.string.setup_skip) { skip() }
@@ -473,6 +513,52 @@ class SetupActivity : Activity() {
     if (!started) say(R.string.setup_say_needs_service)
   }
 
+  private fun open(activity: Class<*>) {
+    val intent = Intent(this, activity)
+    startActivity(intent)
+  }
+
+  /**
+   * The word for a direction as the user must move the finger, not as it is written: with the
+   * right-to-left mirroring on, the screen is mirrored, so a swipe that is called "right" runs the
+   * command of a swipe to the left. Saying the written direction here would send the user the wrong
+   * way.
+   */
+  private fun direction(right: Boolean): String {
+    val mirrored = GestureMirroring.isOn(this)
+    val toRight = right != mirrored
+    return getString(if (toRight) R.string.setup_dir_right else R.string.setup_dir_left)
+  }
+
+  private fun up() = getString(R.string.setup_dir_up)
+
+  private fun down() = getString(R.string.setup_dir_down)
+
+  private fun drillText(): CharSequence =
+    getString(
+      R.string.setup_drill_lines,
+      getString(R.string.setup_drill_one, direction(true)),
+      getString(R.string.setup_drill_two, up(), direction(true)),
+      getString(R.string.setup_drill_three, down(), direction(false)))
+
+  private fun practiceText(): CharSequence =
+    getString(
+      R.string.setup_practice_commands,
+      getString(R.string.keycombo_menu_global_back),
+      getString(R.string.keycombo_menu_global_home),
+      getString(R.string.keycombo_menu_global_notifications))
+
+  private fun turnHandsFreeOn() {
+    when (HandsFreeSession.start(this)) {
+      HandsFreeSession.Result.ON -> {
+        say(R.string.setup_hands_free_started)
+        goTo(STEP_PRACTICE)
+      }
+      HandsFreeSession.Result.LOW_MEMORY -> say(R.string.setup_hands_free_low_memory)
+      HandsFreeSession.Result.NO_DICTATION -> say(R.string.setup_hands_free_no_dictation)
+    }
+  }
+
   private fun say(textRes: Int) = say(getString(textRes))
 
   private fun say(text: CharSequence) {
@@ -509,6 +595,9 @@ class SetupActivity : Activity() {
     /** What the voice check heard, kept so later steps can show the user it worked. */
     const val KEY_VOICE_SAMPLE = "pref_setup_voice_sample"
 
+    /** Whether the user chose the voice-first, one-hand way of using the phone. */
+    const val KEY_VOICE_FIRST = "pref_setup_voice_first"
+
     private const val REQUEST_PERMISSION = 2
 
     /** How long the microphone check records for, in seconds. */
@@ -523,8 +612,13 @@ class SetupActivity : Activity() {
     private const val STEP_CONTACTS = 6
     private const val STEP_MODEL = 7
     private const val STEP_SAY = 8
-    private const val STEP_DONE = 9
-    private const val STEP_COUNT = 10
+    private const val STEP_GESTURES = 9
+    private const val STEP_DRILL = 10
+    private const val STEP_HANDS_FREE = 11
+    private const val STEP_PRACTICE = 12
+    private const val STEP_EXITS = 13
+    private const val STEP_DONE = 14
+    private const val STEP_COUNT = 15
 
     private fun prefs(context: Context) = SharedPreferencesUtils.getSharedPreferences(context)
 
