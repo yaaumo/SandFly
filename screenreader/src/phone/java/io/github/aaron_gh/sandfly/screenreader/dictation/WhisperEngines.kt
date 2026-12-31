@@ -26,6 +26,8 @@ import io.github.aaron_gh.sandfly.screenreader.acceleration.Accelerators
 import io.github.aaron_gh.sandfly.whisper.GigaamModel
 import io.github.aaron_gh.sandfly.whisper.ParakeetModel
 import io.github.aaron_gh.sandfly.whisper.WhisperModel
+import io.github.aaron_gh.sandfly.tinyasr.NativeTinyAsr
+import io.github.aaron_gh.sandfly.tinyasr.TinyAsrModel
 import io.github.aaron_gh.sandfly.libraries.utils.log.LogUtils
 import java.io.Closeable
 import java.io.File
@@ -40,6 +42,8 @@ object WhisperEngines {
   private const val TAG = "WhisperEngines"
   private const val MAX_THREADS = 4
   private const val SAMPLE_RATE = 16_000
+  /** The only language TinyASR's Arabic model knows, and the tag it is named by. */
+  private const val ARABIC = "ar"
   private const val KERNEL_CACHE_VARIABLE = "GGML_OPENCL_KERNEL_CACHE_DIR"
 
   @JvmStatic fun isAvailable(): Boolean = true
@@ -305,6 +309,58 @@ object WhisperEngines {
    * The model, Whisper's, GigaAM's or Parakeet's, kept in memory after a transcription, until it is used,
    * replaced, times out or is released, or memory runs low.
    */
+  /** Whether this build carries the TinyASR library: phones only, and only for their ABI. */
+  @JvmStatic fun tinyAsrAvailable(): Boolean = NativeTinyAsr.isAvailable
+
+  /**
+   * Transcribes with TinyASR's model for Arabic, whose files are [files]: the model itself, and the
+   * Silero voice activity model beside it. The model stays loaded for [keepLoadedMs] after a
+   * transcription, like the others.
+   */
+  fun tinyAsrTranscriber(
+    context: Context,
+    files: List<File>,
+    keepLoadedMs: Long,
+  ): SpeechTranscriber? {
+    if (!NativeTinyAsr.isAvailable) return null
+    val model = files.firstOrNull { it.name.startsWith("ar.") } ?: return null
+    val vad = files.firstOrNull { it.name.startsWith("silero_vad") } ?: return null
+    return object : SpeechTranscriber {
+      @Volatile private var cancelled = false
+
+      override fun transcribe(
+        samples: FloatArray,
+        language: String,
+        candidates: List<String>,
+      ): String? {
+        if (cancelled || samples.isEmpty()) return null
+        val recognizer =
+          LoadedModel.take<TinyAsrModel>(model, false)
+            ?: TinyAsrModel.open(model, vad)
+            ?: return null
+        LoadedModel.keep(context, model, false, recognizer, keepLoadedMs)
+        if (cancelled) return null
+        // The model knows one language or a few; Arabic is the one it was downloaded for.
+        val code =
+          if (recognizer.languages.contains(ARABIC)) ARABIC
+          else recognizer.languages.firstOrNull() ?: ARABIC
+        val start = SystemClock.elapsedRealtime()
+        val text = recognizer.transcribe(samples, code)
+        LogUtils.i(
+          TAG,
+          "TinyASR: %d ms of audio transcribed in %d ms",
+          samples.size * 1000L / SAMPLE_RATE,
+          SystemClock.elapsedRealtime() - start,
+        )
+        return text
+      }
+
+      override fun cancel() {
+        cancelled = true
+      }
+    }
+  }
+
   private object LoadedModel {
     private val closer =
       ScheduledThreadPoolExecutor(1) { Thread(it, "WhisperModel closer").apply { isDaemon = true } }
