@@ -804,5 +804,12 @@
             </intent-filter>
         </receiver>
 
+
+        <!-- First-run setup, spoken from the first screen. Fork addition. -->
+        <activity
+            android:name="io.github.aaron_gh.sandfly.screenreader.setup.SetupActivity"
+            android:exported="false"
+            android:label="@string/setup_welcome_title" >
+        </activity>
     </application>
 </manifest>
