@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="setup_step_of">Step <xliff:g id="number" example="2">%1$d</xliff:g> of <xliff:g id="total" example="12">%2$d</xliff:g></string>
+    <string name="setup_welcome_title">Welcome to SandFly</string>
+    <string name="setup_welcome_body">This walks you through the first setup in short steps. Each step asks one thing and can be skipped. Someone with sight can help the first time; after that the app is used alone.</string>
+    <string name="setup_who_helper">Someone is helping me now</string>
+    <string name="setup_who_alone">I am doing this alone</string>
+    <string name="setup_voice_title">Check the microphone</string>
+    <string name="setup_voice_body">Say a few words after the tone. The phone will show what it heard.</string>
+    <string name="setup_voice_try">Try the microphone</string>
+    <string name="setup_voice_prompt">Say a few words</string>
+    <string name="setup_voice_heard">The phone heard: <xliff:g id="text" example="hello">%1$s</xliff:g></string>
+    <string name="setup_voice_none">Nothing was heard. You can try again or skip this step.</string>
+    <string name="setup_voice_missing">This phone has no speech recognizer installed. You can skip this step; SandFly can use its own recognizer later.</string>
+    <string name="setup_done_title">Setup is nearly finished</string>
+    <string name="setup_done_body">The rest of setup is being prepared.</string>
+    <string name="setup_next">Next</string>
+    <string name="setup_back">Back</string>
+    <string name="setup_skip">Skip this step</string>
+    <string name="setup_finish">Finish setup</string>
+    <string name="title_pref_run_setup">Run setup again</string>
+    <string name="summary_pref_run_setup">Walk through the first setup again, step by step</string>
+</resources>
