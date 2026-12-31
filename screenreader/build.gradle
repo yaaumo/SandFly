@@ -57,6 +57,7 @@ dependencies {
     implementation libs.androidx.profileinstaller
     // Dictation with Whisper on the phone.
     phoneImplementation project(':whisper')
+    phoneImplementation project(':tinyasr')
     phoneImplementation project(':hunspell')
     // Whisper on Adreno GPUs, loaded only when used there.
     phoneRuntimeOnly project(':whisperopencl')
