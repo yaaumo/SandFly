@@ -17,6 +17,7 @@
 package io.github.aaron_gh.sandfly.tinyasr
 
 import android.util.Log
+import java.io.Closeable
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -30,7 +31,7 @@ import org.json.JSONArray
  * uncompressed and maps it. The voice activity model is a small ONNX file beside it.
  */
 class TinyAsrModel
-private constructor(private val handle: Long, val languages: List<String>) {
+private constructor(private val handle: Long, val languages: List<String>) : Closeable {
 
   /** Whether this recognizer is usable: the library is in the build and the model loaded. */
   val isLoaded: Boolean
@@ -63,7 +64,7 @@ private constructor(private val handle: Long, val languages: List<String>) {
     return builder.toString().trim()
   }
 
-  fun close() {
+  override fun close() {
     if (handle != 0L) NativeTinyAsr.free(handle)
   }
 
