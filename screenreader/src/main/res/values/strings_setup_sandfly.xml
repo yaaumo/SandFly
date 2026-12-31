@@ -1,17 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="setup_step_of">Step <xliff:g id="number" example="2">%1$d</xliff:g> of <xliff:g id="total" example="12">%2$d</xliff:g></string>
+    <string name="setup_step_of">Step <xliff:g id="number" example="2">%1$d</xliff:g> of <xliff:g id="total" example="10">%2$d</xliff:g></string>
     <string name="setup_welcome_title">Welcome to SandFly</string>
     <string name="setup_welcome_body">This walks you through the first setup in short steps. Each step asks one thing and can be skipped. Someone with sight can help the first time; after that the app is used alone.</string>
     <string name="setup_who_helper">Someone is helping me now</string>
     <string name="setup_who_alone">I am doing this alone</string>
+    <string name="setup_tts_missing">This phone has no Arabic voice for reading the screen, so the steps below will not be spoken. A helper can install one in Settings, Language and input, Text-to-speech.</string>
     <string name="setup_voice_title">Check the microphone</string>
-    <string name="setup_voice_body">Say a few words after the tone. The phone will show what it heard.</string>
-    <string name="setup_voice_try">Try the microphone</string>
-    <string name="setup_voice_prompt">Say a few words</string>
+    <string name="setup_voice_body">This records four seconds and plays them back, so you can hear that the microphone works. It does not use the phone's speech recognizer; what was said is tested later with SandFly's own recognizer.</string>
+    <string name="setup_voice_record">Record four seconds</string>
+    <string name="setup_voice_recording">Recording. Speak now.</string>
+    <string name="setup_voice_recorded">Recorded. Playing it back now.</string>
+    <string name="setup_voice_record_failed">The microphone could not be used. Check that no other app is holding it, then try again.</string>
+    <string name="setup_voice_none">Nothing was heard.</string>
     <string name="setup_voice_heard">The phone heard: <xliff:g id="text" example="hello">%1$s</xliff:g></string>
-    <string name="setup_voice_none">Nothing was heard. You can try again or skip this step.</string>
-    <string name="setup_voice_missing">This phone has no speech recognizer installed. You can skip this step; SandFly can use its own recognizer later.</string>
+    <string name="setup_service_title">Turn SandFly on</string>
+    <string name="setup_service_body">SandFly needs the Android accessibility service to read the screen. Open the accessibility settings, choose SandFly, and turn it on. Then come back here.</string>
+    <string name="setup_service_opening">Opening the accessibility settings.</string>
+    <string name="setup_service_on">SandFly is on.</string>
+    <string name="setup_service_off">SandFly is still off. Open the accessibility settings and turn it on, or skip this step.</string>
+    <string name="setup_open_accessibility">Open accessibility settings</string>
+    <string name="setup_shortcut_title">Make a way to stop it quickly</string>
+    <string name="setup_shortcut_body">In the same accessibility settings, open the accessibility shortcut and set it to the volume keys. Then holding both volume keys stops SandFly at once, anywhere, even while it is speaking.</string>
+    <string name="setup_mic_title">Allow the microphone</string>
+    <string name="setup_mic_body">SandFly listens only when you ask it to, or when hands-free is on.</string>
+    <string name="setup_phone_title">Allow phone calls</string>
+    <string name="setup_phone_body">This lets a spoken command place a call. Nothing is called unless you say so.</string>
+    <string name="setup_contacts_title">Allow contacts</string>
+    <string name="setup_contacts_body">This lets a spoken command find a person by name.</string>
+    <string name="setup_allow_mic">Allow the microphone</string>
+    <string name="setup_allow_phone">Allow phone calls</string>
+    <string name="setup_allow_contacts">Allow contacts</string>
+    <string name="setup_permission_already">Already allowed.</string>
+    <string name="setup_permission_granted">Allowed.</string>
+    <string name="setup_permission_refused">Not allowed. You can allow it later in Android settings, or skip this step.</string>
+    <string name="setup_model_title">Download the speech model</string>
+    <string name="setup_model_body">SandFly's own recognition, Whisper Base, is about 60 megabytes and works without an internet connection once it is downloaded.</string>
+    <string name="setup_download_model">Download Whisper Base</string>
+    <string name="setup_model_downloading">Downloading. This can take a few minutes.</string>
+    <string name="setup_model_percent">Downloaded <xliff:g id="percent" example="50">%1$d</xliff:g> percent.</string>
+    <string name="setup_model_done">The model is ready.</string>
+    <string name="setup_model_failed">The download failed. Check the internet connection and try again, or skip this step.</string>
+    <string name="setup_say_title">Say something</string>
+    <string name="setup_say_body">Now say a few words and SandFly will repeat what it understood. This is the recognizer that the app will use.</string>
+    <string name="setup_say_start">Listen to me</string>
+    <string name="setup_say_listening">Listening. Speak now.</string>
+    <string name="setup_say_needs_service">SandFly has to be on for this test. Turn it on in the accessibility settings, or skip this step.</string>
     <string name="setup_done_title">Setup is nearly finished</string>
     <string name="setup_done_body">The rest of setup is being prepared.</string>
     <string name="setup_next">Next</string>
