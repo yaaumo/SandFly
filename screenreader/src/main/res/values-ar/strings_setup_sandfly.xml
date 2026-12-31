@@ -37,6 +37,7 @@
     <string name="setup_model_title">تنزيل نموذج الكلام</string>
     <string name="setup_model_body">مُعرّف ساندفلاي الخاص، ويسبر بيس، حجمه حوالي ستين ميغابايت ويعمل بدون إنترنت بعد تنزيله.</string>
     <string name="setup_download_model">نزّل ويسبر بيس</string>
+    <string name="setup_download_tinyasr">نزّل محرك العربية (TinyASR، 31 ميجابايت)</string>
     <string name="setup_model_downloading">جاري التنزيل. قد يأخذ عدة دقائق.</string>
     <string name="setup_model_percent">تم تنزيل <xliff:g id="percent" example="50">%1$d</xliff:g> بالمئة.</string>
     <string name="setup_model_done">النموذج جاهز.</string>
