@@ -353,4 +353,7 @@
     <string name="voice_confirm_call">اتصال بـ%1$s</string>
     <string name="voice_confirm_message">إرسال رسالة لي %1$s</string>
     <string name="voice_confirm_cancelled">اتلغى، ما اتعمل حاجة.</string>
+    <!-- Fork addition: why the hands-free mode cannot start. -->
+    <string name="hands_free_no_dictation">وضع بدون لمس محتاج محرك تعرف صوتي. اختار واحد من Typing ثم Dictation.</string>
+    <string name="hands_free_low_memory">الذاكرة الحرة ما كفاية لوضع بدون لمس. سكّر شوية تطبيقات وجرب تاني.</string>
 </resources>
