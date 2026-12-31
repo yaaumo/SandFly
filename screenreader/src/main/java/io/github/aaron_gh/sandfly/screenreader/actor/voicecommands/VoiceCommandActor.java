@@ -66,6 +66,9 @@ public class VoiceCommandActor implements SpeechRecognizerRequester {
 
   // Null when the context isn't the running service, as in tests.
   private final @Nullable VoiceCommandEngine engine;
+
+  /** Whether the next result answers a confirmation, rather than starting a new command. */
+  private boolean expectingConfirmation;
   private final @Nullable VoiceEditing voiceEditing;
 
   @Override
@@ -73,6 +76,11 @@ public class VoiceCommandActor implements SpeechRecognizerRequester {
     LogUtils.v(
         TAG, "handleSpeechCommand with command: \"%s\", isPartial:%b", command, isPartialResult);
     if (!isPartialResult && engine != null) {
+      if (expectingConfirmation) {
+        expectingConfirmation = false;
+        engine.handleConfirmation(command);
+        return true;
+      }
       engine.handle(command);
       return true;
     }
@@ -138,6 +146,14 @@ public class VoiceCommandActor implements SpeechRecognizerRequester {
   @Override
   public void onError(int error) {
     LogUtils.d(TAG, "errorCallback with error: %d", error);
+    if (expectingConfirmation) {
+      // Nothing was heard, so nothing runs.
+      expectingConfirmation = false;
+      if (engine != null) {
+        engine.cancelConfirmation();
+      }
+      return;
+    }
     switch (error) {
       case ERROR_INSUFFICIENT_PERMISSIONS ->
           speakDelayed(sandflyContext, R.string.voice_commands_no_mic_permissions);
@@ -178,6 +194,9 @@ public class VoiceCommandActor implements SpeechRecognizerRequester {
         context instanceof SandFlyService service
             ? new VoiceEditing(service, voiceCommandProcessor)
             : null;
+    if (engine != null) {
+      engine.setActor(this);
+    }
     speechRecognizerPerformer.setListener(this);
     speechRecognizerPerformer.setCorrectsDictation(false);
   }
@@ -215,6 +234,18 @@ public class VoiceCommandActor implements SpeechRecognizerRequester {
       pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.speech(SAVE_LAST));
       getSpeechPermissionAndListen(checkDialog);
     }
+  }
+
+  /**
+   * Opens the microphone for the answer to a confirmation: the next result is the answer, not a new
+   * command. Fork addition, used by VoiceCommandEngine before it runs a risky command.
+   */
+  public void listenForConfirmation() {
+    if (engine == null) {
+      return;
+    }
+    expectingConfirmation = true;
+    speechRecognizerPerformer.doListening();
   }
 
   /** Stops speech recognition. */
