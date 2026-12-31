@@ -42,6 +42,7 @@ object DictationSettings {
   const val PREF_WHISPER_GPU = "pref_dictation_whisper_gpu"
   const val PREF_GIGAAM_MODEL = "pref_dictation_gigaam_model"
   const val PREF_PARAKEET_MODEL = "pref_dictation_parakeet_model"
+  const val PREF_TINYASR_MODEL = "pref_dictation_tinyasr_model"
   const val PREF_RAMBLER_LIVE = "pref_dictation_rambler_live"
   const val PREF_AUTO_STOP_MS = "pref_dictation_auto_stop_ms"
   const val PREF_SPEAK_TEXT = "pref_dictation_speak_text"
@@ -74,6 +75,8 @@ object DictationSettings {
      * downloaded in Dictation settings.
      */
     PARAKEET("parakeet"),
+    /** TinyASR on the phone, for Arabic, with its model downloaded in Dictation settings. */
+    TINYASR("tinyasr"),
     /** The speech recognition service chosen in Android's settings. */
     ANDROID("android");
 
@@ -244,6 +247,7 @@ object DictationSettings {
           Recognition.WHISPER -> WhisperModels.get(context).activeWhisper() != null
           Recognition.GIGAAM -> gigaamFile(context, language) != null
           Recognition.PARAKEET -> parakeetModel(context, language) != null
+          Recognition.TINYASR -> WhisperModels.get(context).activeTinyAsr() != null
           Recognition.ANDROID -> true
           Recognition.AUTOMATIC -> false
         }
@@ -256,6 +260,7 @@ object DictationSettings {
       usable(Recognition.GIGAAM) -> Recognition.GIGAAM
       usable(Recognition.PARAKEET) -> Recognition.PARAKEET
       usable(Recognition.WHISPER) -> Recognition.WHISPER
+      usable(Recognition.TINYASR) -> Recognition.TINYASR
       else -> Recognition.ANDROID
     }
   }
