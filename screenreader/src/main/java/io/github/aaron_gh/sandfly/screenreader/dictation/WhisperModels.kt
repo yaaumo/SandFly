@@ -36,6 +36,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 private const val HUGGING_FACE = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/"
 private const val FUTO = "https://voiceinput.futo.org/VoiceInput/"
+/**
+ * TinyASR's models at the commit whose hashes these are: a tokenizer-free transducer per language,
+ * stored gzipped, with the Silero voice activity model (MIT) beside it.
+ */
+private const val TINYASR =
+  "https://raw.githubusercontent.com/dkaraush/tinyasr/b96f6cd1c8d98f86b74098f58cad70a89b64b7c6/models/"
 /** CrispASR's GGUF files of GigaAM v3, at a fixed revision so that the hashes stay valid. */
 private const val GIGAAM =
   "https://huggingface.co/cstr/gigaam-v3-GGUF/resolve/5df03d88f87f66ab6afc17c615370d20cda93669/"
@@ -62,6 +68,8 @@ class WhisperModels private constructor(context: Context) {
     GIGAAM("gigaam"),
     /** Parakeet TDT v3 on sherpa-onnx, for 25 European languages, which it tells apart itself. */
     PARAKEET("parakeet"),
+    /** TinyASR, an on-device transducer for Arabic, from the app's own module. */
+    TINYASR("tinyasr"),
   }
 
   /** A file of a model that has more than one. */
@@ -221,6 +229,22 @@ class WhisperModels private constructor(context: Context) {
             "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98",
           ),
         ),
+    TINYASR_AR(
+      "tinyasr-ar",
+      "TinyASR Arabic (Sudanese)",
+      "ar.tzf.gz",
+      31_288_207,
+      "5fe1ead077de58c3ad899b9ca8f25bf64797872ca8f8a380d41a8ed927e8cbb4",
+      TINYASR,
+      engine = Engine.TINYASR,
+      extraFiles =
+        listOf(
+          Part(
+            "silero_vad.onnx.gz",
+            1_936_861,
+            "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+          ),
+        ),
     );
 
     val url: String
@@ -334,6 +358,15 @@ class WhisperModels private constructor(context: Context) {
     return active(Engine.PARAKEET, prefs.getString(DictationSettings.PREF_PARAKEET_MODEL, null))
   }
 
+  /**
+   * The TinyASR model Dictate uses: the chosen one if downloaded, else the first. TinyASR is a
+   * second on-device engine beside Whisper, and it knows only the language of its model.
+   */
+  fun activeTinyAsr(): Model? {
+    if (!WhisperEngines.isAvailable()) return null
+    return active(Engine.TINYASR, prefs.getString(DictationSettings.PREF_TINYASR_MODEL, null))
+  }
+
   /** The files of a Parakeet model. */
   data class ParakeetFiles(val encoder: File, val decoder: File, val joiner: File, val tokens: File)
 
@@ -359,6 +392,7 @@ class WhisperModels private constructor(context: Context) {
         Engine.WHISPER -> activeModel()
         Engine.GIGAAM -> activeGigaam()
         Engine.PARAKEET -> activeParakeet()
+        Engine.TINYASR -> activeTinyAsr()
       }
 
   /** The ID of the chosen Whisper model, or of the user's own model file. */
@@ -371,6 +405,7 @@ class WhisperModels private constructor(context: Context) {
       Engine.WHISPER -> DictationSettings.PREF_WHISPER_MODEL
       Engine.GIGAAM -> DictationSettings.PREF_GIGAAM_MODEL
       Engine.PARAKEET -> DictationSettings.PREF_PARAKEET_MODEL
+      Engine.TINYASR -> DictationSettings.PREF_TINYASR_MODEL
     }
 
   /** A model file that Dictate can use, and whether it encodes only the spoken audio. */
