@@ -39,6 +39,7 @@ import io.github.aaron_gh.sandfly.screenreader.SandFlyService;
 import io.github.aaron_gh.sandfly.screenreader.analytics.SandFlyAnalytics;
 import io.github.aaron_gh.sandfly.screenreader.gesture.GestureHints;
 import io.github.aaron_gh.sandfly.screenreader.training.VoiceCommandHelpInitiator;
+import io.github.aaron_gh.sandfly.screenreader.handsfree.HandsFree;
 import io.github.aaron_gh.sandfly.screenreader.utils.SpeechRecognizerPerformer;
 import io.github.aaron_gh.sandfly.screenreader.utils.SpeechRecognizerPerformer.SpeechRecognizerRequester;
 import io.github.aaron_gh.sandfly.utils.monitor.ScreenMonitor;
@@ -197,6 +198,8 @@ public class VoiceCommandActor implements SpeechRecognizerRequester {
     if (engine != null) {
       engine.setActor(this);
     }
+    // The hands-free mode hands what it hears to this actor, when the user turns it on.
+    HandsFree.setActor(this);
     speechRecognizerPerformer.setListener(this);
     speechRecognizerPerformer.setCorrectsDictation(false);
   }
