@@ -31,6 +31,7 @@ import androidx.preference.PreferenceFragmentCompat;
 import io.github.aaron_gh.sandfly.screenreader.HatsSurveyRequester;
 import io.github.aaron_gh.sandfly.screenreader.SandFlyService;
 import io.github.aaron_gh.sandfly.screenreader.preference.base.SandFlyPreferenceFragment;
+import io.github.aaron_gh.sandfly.screenreader.setup.SetupActivity;
 import io.github.aaron_gh.sandfly.screenreader.preference.base.SandFlyBaseFragment;
 import io.github.aaron_gh.sandfly.screenreader.preference.search.SandFlySearchIndexablesProvider;
 import io.github.aaron_gh.sandfly.utils.FormFactorUtils;
@@ -77,6 +78,11 @@ public class SandFlyPreferencesActivity extends PreferencesActivity
     getSupportFragmentManager().addFragmentOnAttachListener(this);
     getSupportFragmentManager().addOnBackStackChangedListener(this);
     super.onCreate(savedInstanceState);
+
+    // Fork addition: open the spoken setup wizard until it is finished or skipped through.
+    if (!SetupActivity.isDone(this)) {
+      startActivity(new Intent(this, SetupActivity.class));
+    }
 
     // Check RTL.
     boolean isLocaleRTL =
