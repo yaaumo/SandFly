@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title_pref_tinyasr_models">نماذج TinyASR (العربية)</string>
+  <string name="dictation_recognition_tinyasr">TinyASR على الهاتف (العربية)</string>
+  <string name="dictation_tinyasr_needs_model">يحتاج TinyASR إلى تنزيل نموذجه العربي من إعدادات الإملاء</string>
+</resources>
