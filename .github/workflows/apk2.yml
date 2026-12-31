@@ -54,7 +54,12 @@ jobs:
             abi="${rest%%:*}"
             cc="${rest#*:}"
             echo "::group::$abi ($target)"
-            env "CARGO_TARGET_$(echo "$target" | tr 'a-z-' 'A-Z_')_LINKER=$TOOLCHAIN/$cc" \
+            # The library uses NEON unconditionally; Rust's armv7 baseline leaves it off, though
+            # every Android phone with that ABI has it.
+            flags=""
+            if [ "$abi" = "armeabi-v7a" ]; then flags="-C target-feature=+neon"; fi
+            env "RUSTFLAGS=$flags" \
+              "CARGO_TARGET_$(echo "$target" | tr 'a-z-' 'A-Z_')_LINKER=$TOOLCHAIN/$cc" \
               "CC_$target=$TOOLCHAIN/$cc" \
               "AR_$target=$TOOLCHAIN/llvm-ar" \
               cargo build --release --features c-api --target "$target"
