@@ -19,6 +19,7 @@ package io.github.aaron_gh.sandfly.screenreader.actor.voicecommands
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import io.github.aaron_gh.sandfly.libraries.utils.log.LogUtils
 import io.github.aaron_gh.sandfly.screenreader.Feedback
@@ -63,6 +64,9 @@ class VoiceCommandEngine(
   /** Whether the command being handled came from the hands-free listening session. */
   private var handsFree = false
 
+  /** When the last "heard you, but you didn't say the phrase" cue played, in elapsed realtime. */
+  private var lastCueAt = 0L
+
   /**
    * Handles [said], the text recognized. With [fromHandsFree], what was said came from the
    * listening session of the hands-free mode, so it is answered if a confirmation is waiting, and
@@ -77,7 +81,14 @@ class VoiceCommandEngine(
     }
     val text =
       if (fromHandsFree) {
-        WakePhrase.commandFrom(said, locale(), HandsFreeSession.phrase(service)) ?: return
+        val command = WakePhrase.commandFrom(said, locale(), HandsFreeSession.phrase(service))
+        if (command == null) {
+          // Something was said but it wasn't addressed to SandFly. A soft cue, at most every few
+          // seconds, so the user knows the mode is listening, without answering the room.
+          cueOnceInAWhile(said)
+          return
+        }
+        command
       } else {
         said
       }
@@ -312,6 +323,19 @@ class VoiceCommandEngine(
     service.feedbackReturner?.returnFeedback(EVENT_ID_UNTRACKED, Feedback.speech(text, SpeakOptions.create().setFlags(FeedbackItem.FLAG_FORCE_FEEDBACK_ALL)))
   }
 
+  /**
+   * Plays a short, soft tone when the hands-free mode heard something that was not addressed to it.
+   * Rate limited: ordinary talk around the phone must not make it beep again and again, and nothing
+   * shorter than a couple of words counts, as that is usually a cough or a word to someone else.
+   */
+  private fun cueOnceInAWhile(said: String) {
+    if (said.trim().length < CUE_MIN_LETTERS) return
+    val now = SystemClock.elapsedRealtime()
+    if (lastCueAt != 0L && now - lastCueAt < CUE_INTERVAL_MS) return
+    lastCueAt = now
+    service.feedbackReturner?.returnFeedback(EVENT_ID_UNTRACKED, Feedback.sound(R.raw.control_button))
+  }
+
   private fun locale(): Locale = service.resources.configuration.locales[0] ?: Locale.getDefault()
 
   private fun phrases(locale: Locale): VoiceGrammar.Phrases {
@@ -366,6 +390,12 @@ class VoiceCommandEngine(
 
     /** How long the hands-free microphone stays closed after a command, so its speech isn't heard. */
     private const val COMMAND_RESUME_MS = 3000L
+
+    /** The least that has to be heard before the "not addressed to me" cue plays. */
+    private const val CUE_MIN_LETTERS = 6
+
+    /** The shortest gap between two of those cues, so household talk doesn't set it off. */
+    private const val CUE_INTERVAL_MS = 9000L
 
     /** Command values that press something, call, send, delete or pay, and are confirmed first. */
     private val RISKY_COMMANDS =
