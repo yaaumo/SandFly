@@ -7,7 +7,7 @@
     <string name="setup_who_alone">I am doing this alone</string>
     <string name="setup_tts_missing">This phone has no Arabic voice for reading the screen, so the steps below will not be spoken. A helper can install one in Settings, Language and input, Text-to-speech.</string>
     <string name="setup_voice_title">Check the microphone</string>
-    <string name="setup_voice_body">This records four seconds and plays them back, so you can hear that the microphone works. It does not use the phone's speech recognizer; what was said is tested later with SandFly's own recognizer.</string>
+    <string name="setup_voice_body">This records four seconds and plays them back, so you can hear that the microphone works. It does not use the phone\'s speech recognizer; what was said is tested later with SandFly\'s own recognizer.</string>
     <string name="setup_voice_record">Record four seconds</string>
     <string name="setup_voice_recording">Recording. Speak now.</string>
     <string name="setup_voice_recorded">Recorded. Playing it back now.</string>
@@ -35,7 +35,7 @@
     <string name="setup_permission_granted">Allowed.</string>
     <string name="setup_permission_refused">Not allowed. You can allow it later in Android settings, or skip this step.</string>
     <string name="setup_model_title">Download the speech model</string>
-    <string name="setup_model_body">SandFly's own recognition, Whisper Base, is about 60 megabytes and works without an internet connection once it is downloaded.</string>
+    <string name="setup_model_body">SandFly\'s own recognition, Whisper Base, is about 60 megabytes and works without an internet connection once it is downloaded.</string>
     <string name="setup_download_model">Download Whisper Base</string>
     <string name="setup_model_downloading">Downloading. This can take a few minutes.</string>
     <string name="setup_model_percent">Downloaded <xliff:g id="percent" example="50">%1$d</xliff:g> percent.</string>
@@ -55,7 +55,7 @@
     <string name="title_pref_run_setup">Run setup again</string>
     <string name="summary_pref_run_setup">Walk through the first setup again, step by step</string>
     <string name="setup_gestures_title">Choose how to move around</string>
-    <string name="setup_gestures_body">SandFly can be driven by swipes on the screen, by voice, or both. Open the gesture layout to choose a set, or the trainer to practise. This phone's motion sensor does not work, so shaking it is not used anywhere in these steps; use touch and voice instead.</string>
+    <string name="setup_gestures_body">SandFly can be driven by swipes on the screen, by voice, or both. Open the gesture layout to choose a set, or the trainer to practise. This phone\'s motion sensor does not work, so shaking it is not used anywhere in these steps; use touch and voice instead.</string>
     <string name="setup_open_gesture_layout">Open the gesture layout</string>
     <string name="setup_open_trainer">Practise the gestures</string>
     <string name="setup_voice_first">One hand, voice first</string>
@@ -76,11 +76,11 @@
     <string name="setup_hands_free_leave_off">Leave it off</string>
     <string name="setup_hands_free_started">Hands-free is on. Say the phrase, then the command.</string>
     <string name="setup_hands_free_low_memory">There is not enough free memory to start hands-free now. Close some apps and try again, or leave it off.</string>
-    <string name="setup_hands_free_no_dictation">SandFly's recognizer is not ready yet, so hands-free cannot start. Finish the model step first, or leave it off.</string>
+    <string name="setup_hands_free_no_dictation">SandFly\'s recognizer is not ready yet, so hands-free cannot start. Finish the model step first, or leave it off.</string>
     <string name="setup_practice_title">Three commands to try</string>
     <string name="setup_practice_body">Say each of these once, through the voice command gesture or with hands-free on. They are the commands used most.</string>
     <string name="setup_practice_hear">Hear the three commands</string>
     <string name="setup_practice_commands">Try: %1$s. Then %2$s. Then %3$s.</string>
     <string name="setup_exits_title">The two ways out</string>
-    <string name="setup_exits_body">Two ways to stop SandFly. Holding both volume keys turns it off at once, anywhere, even while it is speaking, as long as the accessibility shortcut is set to the volume keys. Two fingers tapped once on the screen pause and resume speech. Setup can be run again from the top of SandFly's settings.</string>
+    <string name="setup_exits_body">Two ways to stop SandFly. Holding both volume keys turns it off at once, anywhere, even while it is speaking, as long as the accessibility shortcut is set to the volume keys. Two fingers tapped once on the screen pause and resume speech. Setup can be run again from the top of SandFly\'s settings.</string>
 </resources>
