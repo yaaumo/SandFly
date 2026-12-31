@@ -25,6 +25,7 @@ import io.github.aaron_gh.sandfly.screenreader.Feedback
 import io.github.aaron_gh.sandfly.screenreader.R
 import io.github.aaron_gh.sandfly.screenreader.SandFlyService
 import io.github.aaron_gh.sandfly.screenreader.actor.gemini.AiAnswerLanguage
+import io.github.aaron_gh.sandfly.screenreader.handsfree.HandsFree
 import io.github.aaron_gh.sandfly.screenreader.actor.gemini.AiTextRequests
 import io.github.aaron_gh.sandfly.utils.Performance.EVENT_ID_UNTRACKED
 import io.github.aaron_gh.sandfly.utils.SharedPreferencesUtils
@@ -59,8 +60,27 @@ class VoiceCommandEngine(
   /** The steps waiting for a spoken yes, or null when nothing is waiting. */
   private var pending: List<VoiceStep>? = null
 
-  /** Handles [said], the text recognized. */
-  fun handle(said: String) {
+  /** Whether the command being handled came from the hands-free listening session. */
+  private var handsFree = false
+
+  /**
+   * Handles [said], the text recognized. With [fromHandsFree], what was said came from the
+   * listening session of the hands-free mode, so it is answered if a confirmation is waiting, and
+   * otherwise it must start with the wake phrase or it is ignored as talk meant for someone else.
+   */
+  @JvmOverloads
+  fun handle(said: String, fromHandsFree: Boolean = false) {
+    handsFree = fromHandsFree
+    if (fromHandsFree && pending != null) {
+      handleConfirmation(said)
+      return
+    }
+    val text =
+      if (fromHandsFree) {
+        WakePhrase.commandFrom(said, locale(), HandsFree.phrase(service)) ?: return
+      } else {
+        said
+      }
     VoicePlanRunner.stop()
     ai?.cancel()
     val id = ++generation
@@ -74,15 +94,15 @@ class VoiceCommandEngine(
       val result =
         try {
           val grammar = VoiceGrammar(phrases, targets, locale)
-          grammar.parse(said).also {
-            if (count && it.parts == 1 && !it.complete && !it.cancel) phrase = grammar.customPhrase(said)
+          grammar.parse(text).also {
+            if (count && it.parts == 1 && !it.complete && !it.cancel) phrase = grammar.customPhrase(text)
           }
         } catch (e: Throwable) {
           LogUtils.w(TAG, "Cannot read the voice command: %s", e)
           null
         }
       val failed = phrase
-      mainHandler.post { if (id == generation) decide(id, said, result, failed, targets, locale) }
+      mainHandler.post { if (id == generation) decide(id, text, result, failed, targets, locale) }
     }
   }
 
@@ -111,6 +131,7 @@ class VoiceCommandEngine(
     } else {
       say(service.getString(R.string.voice_confirm_cancelled))
     }
+    if (handsFree) mainHandler.postDelayed({ HandsFree.resume() }, COMMAND_RESUME_MS)
   }
 
   /** Drops the steps waiting for an answer, as when nothing was heard, and says so. */
@@ -118,6 +139,7 @@ class VoiceCommandEngine(
     if (pending == null) return
     pending = null
     say(service.getString(R.string.voice_confirm_cancelled))
+    if (handsFree) mainHandler.postDelayed({ HandsFree.resume() }, COMMAND_RESUME_MS)
   }
 
   /**
@@ -160,6 +182,11 @@ class VoiceCommandEngine(
       askConfirmation(steps, risky, locale)
       return
     }
+    if (handsFree) {
+      // Its own speech would otherwise be taken as the next command.
+      HandsFree.pause()
+      mainHandler.postDelayed({ HandsFree.resume() }, COMMAND_RESUME_MS)
+    }
     VoicePlanRunner.run(service, steps, locale, legacy = { text -> processor.handleIfRecognized(text) })
   }
 
@@ -180,11 +207,17 @@ class VoiceCommandEngine(
         else -> ""
       }
     say(service.getString(R.string.voice_confirm_question, what))
-    // The microphone opens after the question is spoken, or the question would be recorded.
-    mainHandler.postDelayed(
-      { if (pending === steps) actor?.listenForConfirmation() },
-      CONFIRM_DELAY_MS,
-    )
+    if (handsFree) {
+      // The session that heard the command answers, so the microphone is not opened twice; a
+      // question nobody answers cancels.
+      mainHandler.postDelayed({ if (pending === steps) cancelConfirmation() }, CONFIRM_TIMEOUT_MS)
+    } else {
+      // The microphone opens after the question is spoken, or the question would be recorded.
+      mainHandler.postDelayed(
+        { if (pending === steps) actor?.listenForConfirmation() },
+        CONFIRM_DELAY_MS,
+      )
+    }
   }
 
   /** Whether [step] does something that cannot be taken back, such as pressing, calling or sending. */
@@ -327,6 +360,12 @@ class VoiceCommandEngine(
 
     /** How long the question is spoken before the microphone opens for the answer. */
     private const val CONFIRM_DELAY_MS = 2200L
+
+    /** How long a hands-free confirmation waits for an answer before it cancels itself. */
+    private const val CONFIRM_TIMEOUT_MS = 8000L
+
+    /** How long the hands-free microphone stays closed after a command, so its speech isn't heard. */
+    private const val COMMAND_RESUME_MS = 3000L
 
     /** Command values that press something, call, send, delete or pay, and are confirmed first. */
     private val RISKY_COMMANDS =
