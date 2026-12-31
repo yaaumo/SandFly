@@ -106,10 +106,12 @@ Java_io_github_aaron_1gh_sandfly_tinyasr_NativeTinyAsr_transcribe(JNIEnv *env, j
   tinyasr_models *models = (tinyasr_models *) (intptr_t) handle;
   if (models == NULL) return NULL;
   char *lang = copy_string(env, language);
-  tinyasr_file *file = tinyasr_file_new(models, lang, (uint32_t) beam);
+  char error[256];
+  error[0] = '\0';
+  tinyasr_file *file = tinyasr_file_new(models, lang, (uint32_t) beam, error, sizeof error);
   free(lang);
   if (file == NULL) {
-    set_error("TinyASR refused the language or the model");
+    set_error(error[0] != '\0' ? error : "TinyASR refused the language or the model");
     return NULL;
   }
   jsize length = (*env)->GetArrayLength(env, samples);
