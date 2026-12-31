@@ -13,7 +13,7 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools,ndk;27.3.13750724'
+          packages: platform-tools
       # Signs with the fork's own key from the repository secrets, so that each build can be
       # installed over the one before it and keeps the app's data. Without the secrets the build
       # still runs, signed with the runner's throwaway debug key.
@@ -33,12 +33,17 @@ jobs:
       # TinyASR's recognizer is Rust, and Gradle has no Rust toolchain: build its C library here,
       # for each ABI the app ships, and leave it where the tinyasr module links it from. If this
       # step is skipped, that module builds nothing and the app simply has no TinyASR engine.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
       - name: TinyASR library
         run: |
           set -e
-          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
-          NDK="$ANDROID_SDK_ROOT/ndk/27.3.13750724"
-          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          NDK_DIR="$ANDROID_SDK_ROOT/ndk/27.3.13750724"
+          if [ ! -d "$NDK_DIR" ]; then
+            yes | sdkmanager --install "ndk;27.3.13750724" > /dev/null
+          fi
+          TOOLCHAIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin"
           git clone --quiet https://github.com/dkaraush/tinyasr "$RUNNER_TEMP/tinyasr-src"
           cd "$RUNNER_TEMP/tinyasr-src"
           git checkout --quiet b96f6cd1c8d98f86b74098f58cad70a89b64b7c6
