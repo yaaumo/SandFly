@@ -356,4 +356,9 @@
     <!-- Fork addition: why the hands-free mode cannot start. -->
     <string name="hands_free_no_dictation">وضع بدون لمس محتاج محرك تعرف صوتي. اختار واحد من Typing ثم Dictation.</string>
     <string name="hands_free_low_memory">الذاكرة الحرة ما كفاية لوضع بدون لمس. سكّر شوية تطبيقات وجرب تاني.</string>
+    <!-- Fork addition: the hands-free mode, which listens for the wake phrase without a gesture. -->
+    <string name="shortcut_value_hands_free">HANDS_FREE</string>
+    <string name="shortcut_hands_free">شغّل أو أطفي وضع بدون لمس</string>
+    <string name="hands_free_now_on">وضع بدون لمس اشتغل. قول كلمة النداء وبعدها أمرك.</string>
+    <string name="hands_free_now_off">وضع بدون لمس اتفل. المايك اتقفل.</string>
 </resources>
