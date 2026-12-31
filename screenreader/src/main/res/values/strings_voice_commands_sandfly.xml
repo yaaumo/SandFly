@@ -441,4 +441,9 @@
     <string name="voice_commands_help_placeholder_command">COMMAND</string>
     <!-- Voice command overview: placeholder in the phrases for the name of an item on the screen. [CHAR LIMIT=20] -->
     <string name="voice_commands_help_placeholder_label">ITEM</string>
+  <!-- Fork addition: what a voice command says before it presses, calls or sends, and waits for a yes. -->
+  <string name="voice_confirm_question">About to %1$s. Say yes, or no.</string>
+  <string name="voice_confirm_call">call %1$s</string>
+  <string name="voice_confirm_message">send a message to %1$s</string>
+  <string name="voice_confirm_cancelled">Cancelled. Nothing was done.</string>
 </resources>
