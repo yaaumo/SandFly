@@ -16,11 +16,18 @@
 
 package io.github.aaron_gh.sandfly.screenreader.setup
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaPlayer
+import android.media.MediaRecorder
+import android.os.Build
 import android.os.Bundle
-import android.speech.RecognizerIntent
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.View
@@ -29,8 +36,13 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import io.github.aaron_gh.sandfly.libraries.utils.compat.AccessibilityServiceCompatUtils
 import io.github.aaron_gh.sandfly.screenreader.R
+import io.github.aaron_gh.sandfly.screenreader.SandFlyService
+import io.github.aaron_gh.sandfly.screenreader.dictation.SandflyDictation
+import io.github.aaron_gh.sandfly.screenreader.dictation.WhisperModels
 import io.github.aaron_gh.sandfly.utils.SharedPreferencesUtils
+import java.io.File
 import java.util.Locale
 
 /**
@@ -42,17 +54,22 @@ import java.util.Locale
  * in the middle resumes where it stopped.
  *
  * Fork addition. It speaks with the system text-to-speech engine rather than with SandFly's own
- * speech, because the first screens run before the accessibility service is on.
+ * speech, because the first screens run before the accessibility service is on. When the phone has
+ * no Arabic voice installed the screen says so, so a helper can install one instead of wondering
+ * why nothing is spoken.
  */
 class SetupActivity : Activity() {
 
+  private lateinit var stepLabel: TextView
+  private lateinit var voiceWarning: TextView
   private lateinit var title: TextView
   private lateinit var body: TextView
   private lateinit var buttons: LinearLayout
-  private lateinit var stepLabel: TextView
 
   private var tts: TextToSpeech? = null
   private var ttsReady = false
+  private var arabicVoice = false
+  private var player: MediaPlayer? = null
   private var step = STEP_WELCOME
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,7 +80,15 @@ class SetupActivity : Activity() {
     startSpeech()
   }
 
+  override fun onResume() {
+    super.onResume()
+    // Coming back from the accessibility settings: say where the service stands now.
+    if (step == STEP_SERVICE) render()
+  }
+
   override fun onDestroy() {
+    player?.release()
+    player = null
     tts?.stop()
     tts?.shutdown()
     tts = null
@@ -77,13 +102,12 @@ class SetupActivity : Activity() {
     tts = TextToSpeech(this) { status ->
       if (status != TextToSpeech.SUCCESS) return@TextToSpeech
       val engine = tts ?: return@TextToSpeech
-      val arabic = Locale("ar")
-      val result = engine.setLanguage(arabic)
-      if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-        engine.setLanguage(Locale.getDefault())
-      }
+      val result = engine.setLanguage(Locale("ar"))
+      arabicVoice =
+        result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
+      if (!arabicVoice) engine.setLanguage(Locale.getDefault())
       ttsReady = true
-      speak(currentSpokenText())
+      if (!arabicVoice) voiceWarning.text = getString(R.string.setup_tts_missing)
     }
   }
 
@@ -104,6 +128,11 @@ class SetupActivity : Activity() {
     stepLabel = TextView(this)
     stepLabel.textSize = 14f
     root.addView(stepLabel)
+
+    voiceWarning = TextView(this)
+    voiceWarning.textSize = 16f
+    voiceWarning.isFocusable = true
+    root.addView(voiceWarning)
 
     title = TextView(this)
     title.textSize = 26f
@@ -150,6 +179,13 @@ class SetupActivity : Activity() {
     when (step) {
       STEP_WELCOME -> R.string.setup_welcome_title
       STEP_VOICE -> R.string.setup_voice_title
+      STEP_SERVICE -> R.string.setup_service_title
+      STEP_SHORTCUT -> R.string.setup_shortcut_title
+      STEP_MIC -> R.string.setup_mic_title
+      STEP_PHONE -> R.string.setup_phone_title
+      STEP_CONTACTS -> R.string.setup_contacts_title
+      STEP_MODEL -> R.string.setup_model_title
+      STEP_SAY -> R.string.setup_say_title
       else -> R.string.setup_done_title
     }
 
@@ -157,6 +193,13 @@ class SetupActivity : Activity() {
     when (step) {
       STEP_WELCOME -> R.string.setup_welcome_body
       STEP_VOICE -> R.string.setup_voice_body
+      STEP_SERVICE -> R.string.setup_service_body
+      STEP_SHORTCUT -> R.string.setup_shortcut_body
+      STEP_MIC -> R.string.setup_mic_body
+      STEP_PHONE -> R.string.setup_phone_body
+      STEP_CONTACTS -> R.string.setup_contacts_body
+      STEP_MODEL -> R.string.setup_model_body
+      STEP_SAY -> R.string.setup_say_body
       else -> R.string.setup_done_body
     }
 
@@ -167,7 +210,37 @@ class SetupActivity : Activity() {
         addButton(R.string.setup_who_alone) { chooseHelperOrAlone(false) }
       }
       STEP_VOICE -> {
-        addButton(R.string.setup_voice_try) { checkVoice() }
+        addButton(R.string.setup_voice_record) { recordMicrophone() }
+        addButton(R.string.setup_next) { goTo(STEP_SERVICE) }
+      }
+      STEP_SERVICE -> {
+        addButton(R.string.setup_open_accessibility) { openAccessibilitySettings() }
+        if (isServiceOn()) addButton(R.string.setup_next) { goTo(STEP_SHORTCUT) }
+      }
+      STEP_SHORTCUT -> {
+        addButton(R.string.setup_open_accessibility) { openAccessibilitySettings() }
+        addButton(R.string.setup_next) { goTo(STEP_MIC) }
+      }
+      STEP_MIC -> {
+        addButton(R.string.setup_allow_mic) { ask(Manifest.permission.RECORD_AUDIO, STEP_PHONE) }
+        addButton(R.string.setup_next) { goTo(STEP_PHONE) }
+      }
+      STEP_PHONE -> {
+        addButton(R.string.setup_allow_phone) { ask(Manifest.permission.CALL_PHONE, STEP_CONTACTS) }
+        addButton(R.string.setup_next) { goTo(STEP_CONTACTS) }
+      }
+      STEP_CONTACTS -> {
+        addButton(R.string.setup_allow_contacts) {
+          ask(Manifest.permission.READ_CONTACTS, STEP_MODEL)
+        }
+        addButton(R.string.setup_next) { goTo(STEP_MODEL) }
+      }
+      STEP_MODEL -> {
+        if (modelReady()) addButton(R.string.setup_next) { goTo(STEP_SAY) }
+        else addButton(R.string.setup_download_model) { downloadModel() }
+      }
+      STEP_SAY -> {
+        addButton(R.string.setup_say_start) { sayPhrase() }
         addButton(R.string.setup_next) { goTo(STEP_DONE) }
       }
       else -> addButton(R.string.setup_finish) { finishSetup() }
@@ -182,8 +255,9 @@ class SetupActivity : Activity() {
     button.textSize = 20f
     button.gravity = Gravity.CENTER
     button.setOnClickListener { onClick() }
-    val lp = LinearLayout.LayoutParams(
-      LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+    val lp =
+      LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
     lp.topMargin = (8 * resources.displayMetrics.density).toInt()
     buttons.addView(button, lp)
   }
@@ -196,32 +270,207 @@ class SetupActivity : Activity() {
     goTo(STEP_VOICE)
   }
 
-  private fun checkVoice() {
-    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-    intent.putExtra(
-      RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-    intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar")
-    intent.putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.setup_voice_prompt))
-    if (intent.resolveActivity(packageManager) == null) {
-      say(R.string.setup_voice_missing)
+  /**
+   * Records a few seconds and plays them back. It does not use the phone's speech recognizer: this
+   * phone has none, and a recognizer that always fails would look like a broken microphone. What was
+   * heard is tested later, with Whisper, once the model is downloaded.
+   */
+  private fun recordMicrophone() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+      checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+      requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_PERMISSION)
       return
     }
-    @Suppress("DEPRECATION")
-    startActivityForResult(intent, REQUEST_VOICE)
+    say(R.string.setup_voice_recording)
+    val file = File(cacheDir, "setup-microphone.wav")
+    val ok =
+      try {
+        recordTo(file)
+      } catch (e: Exception) {
+        false
+      }
+    if (!ok) {
+      say(R.string.setup_voice_record_failed)
+      return
+    }
+    say(R.string.setup_voice_recorded)
+    playBack(file)
   }
 
-  @Deprecated("The platform result callback is enough here; no lifecycle owner is involved.")
-  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-    super.onActivityResult(requestCode, resultCode, data)
-    if (requestCode != REQUEST_VOICE) return
-    val heard =
-      data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
-    if (resultCode == RESULT_OK && !heard.isNullOrEmpty()) {
-      prefs(this).edit().putString(KEY_VOICE_SAMPLE, heard).apply()
-      say(getString(R.string.setup_voice_heard, heard))
-    } else {
-      say(R.string.setup_voice_none)
+  private fun recordTo(file: File): Boolean {
+    val rate = 16000
+    val min =
+      AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+    if (min <= 0) return false
+    val recorder =
+      AudioRecord(
+        MediaRecorder.AudioSource.MIC,
+        rate,
+        AudioFormat.CHANNEL_IN_MONO,
+        AudioFormat.ENCODING_PCM_16BIT,
+        min * 2)
+    if (recorder.state != AudioRecord.STATE_INITIALIZED) return false
+    val samples = ShortArray(rate * RECORD_SECONDS)
+    recorder.startRecording()
+    var read = 0
+    while (read < samples.size) {
+      val n = recorder.read(samples, read, samples.size - read)
+      if (n <= 0) break
+      read += n
     }
+    recorder.stop()
+    recorder.release()
+    if (read <= 0) return false
+    writeWav(file, samples, read, rate)
+    return true
+  }
+
+  private fun writeWav(file: File, samples: ShortArray, length: Int, rate: Int) {
+    val bytes = java.nio.ByteBuffer.allocate(length * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    for (i in 0 until length) bytes.putShort(samples[i])
+    val data = bytes.array()
+    file.outputStream().use { out ->
+      out.write("RIFF".toByteArray())
+      out.write(intBytes(36 + data.size))
+      out.write("WAVEfmt ".toByteArray())
+      out.write(intBytes(16))
+      out.write(shortBytes(1))
+      out.write(shortBytes(1))
+      out.write(intBytes(rate))
+      out.write(intBytes(rate * 2))
+      out.write(shortBytes(2))
+      out.write(shortBytes(16))
+      out.write("data".toByteArray())
+      out.write(intBytes(data.size))
+      out.write(data)
+    }
+  }
+
+  private fun intBytes(value: Int) =
+    byteArrayOf(
+      (value and 0xff).toByte(),
+      ((value shr 8) and 0xff).toByte(),
+      ((value shr 16) and 0xff).toByte(),
+      ((value shr 24) and 0xff).toByte())
+
+  private fun shortBytes(value: Int) =
+    byteArrayOf((value and 0xff).toByte(), ((value shr 8) and 0xff).toByte())
+
+  private fun playBack(file: File) {
+    try {
+      player?.release()
+      player = MediaPlayer()
+      player?.setDataSource(file.path)
+      player?.setOnCompletionListener {
+        it.release()
+        player = null
+      }
+      player?.prepare()
+      player?.start()
+    } catch (e: Exception) {
+      say(R.string.setup_voice_record_failed)
+    }
+  }
+
+  private fun openAccessibilitySettings() {
+    say(R.string.setup_service_opening)
+    val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    startActivity(intent)
+  }
+
+  private fun isServiceOn(): Boolean =
+    AccessibilityServiceCompatUtils.isAccessibilityServiceEnabled(this, SandFlyService::class.java)
+
+  private fun ask(permission: String, next: Int) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+      goTo(next)
+      return
+    }
+    if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+      say(R.string.setup_permission_already)
+      goTo(next)
+      return
+    }
+    requestPermissions(arrayOf(permission), REQUEST_PERMISSION)
+  }
+
+  override fun onRequestPermissionsResult(
+    requestCode: Int,
+    permissions: Array<out String>,
+    grantResults: IntArray,
+  ) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    if (requestCode != REQUEST_PERMISSION) return
+    val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+    if (granted) {
+      say(R.string.setup_permission_granted)
+      if (step == STEP_VOICE) return
+      goTo(step + 1)
+    } else {
+      say(R.string.setup_permission_refused)
+    }
+  }
+
+  private fun modelReady(): Boolean = WhisperModels.get(this).isInstalled(WhisperModels.Model.BASE)
+
+  private fun downloadModel() {
+    val models = WhisperModels.get(this)
+    if (models.isInstalled(WhisperModels.Model.BASE)) {
+      models.setActive(WhisperModels.Model.BASE)
+      goTo(STEP_SAY)
+      return
+    }
+    if (models.state is WhisperModels.State.Downloading) {
+      waitForModel(models, 0)
+      return
+    }
+    models.setActive(WhisperModels.Model.BASE)
+    models.startDownload(WhisperModels.Model.BASE)
+    say(R.string.setup_model_downloading)
+    waitForModel(models, 0)
+  }
+
+  /** Says how the download is going every quarter, then says when the model is there. */
+  private fun waitForModel(models: WhisperModels, lastQuarter: Int) {
+    title.postDelayed(
+      {
+        if (models.isInstalled(WhisperModels.Model.BASE)) {
+          say(R.string.setup_model_done)
+          render()
+          return@postDelayed
+        }
+        when (val state = models.state) {
+          is WhisperModels.State.Downloading -> {
+            val quarter = models.percent(state) / 25
+            if (quarter > lastQuarter && quarter in 1..3) {
+              say(getString(R.string.setup_model_percent, quarter * 25))
+            }
+            waitForModel(models, maxOf(quarter, lastQuarter))
+          }
+          is WhisperModels.State.Failed -> say(R.string.setup_model_failed)
+          else -> waitForModel(models, lastQuarter)
+        }
+      },
+      1000,
+    )
+  }
+
+  /** The recognition test: SandFly's own recognizer, which by now is Whisper. */
+  private fun sayPhrase() {
+    if (!SandflyDictation.isAvailable) {
+      say(R.string.setup_say_needs_service)
+      return
+    }
+    say(R.string.setup_say_listening)
+    val started =
+      SandflyDictation.listen(correct = false, session = true, startChime = true) { heard ->
+        runOnUiThread {
+          if (heard.isNullOrBlank()) say(R.string.setup_voice_none)
+          else say(getString(R.string.setup_voice_heard, heard))
+        }
+      }
+    if (!started) say(R.string.setup_say_needs_service)
   }
 
   private fun say(textRes: Int) = say(getString(textRes))
@@ -242,11 +491,7 @@ class SetupActivity : Activity() {
   }
 
   private fun finishSetup() {
-    prefs(this)
-      .edit()
-      .putBoolean(KEY_DONE, true)
-      .putInt(KEY_STEP, STEP_WELCOME)
-      .apply()
+    prefs(this).edit().putBoolean(KEY_DONE, true).putInt(KEY_STEP, STEP_WELCOME).apply()
     tts?.stop()
     finish()
   }
@@ -264,19 +509,27 @@ class SetupActivity : Activity() {
     /** What the voice check heard, kept so later steps can show the user it worked. */
     const val KEY_VOICE_SAMPLE = "pref_setup_voice_sample"
 
-    private const val REQUEST_VOICE = 1
+    private const val REQUEST_PERMISSION = 2
+
+    /** How long the microphone check records for, in seconds. */
+    private const val RECORD_SECONDS = 4
 
     private const val STEP_WELCOME = 0
     private const val STEP_VOICE = 1
-    private const val STEP_DONE = 2
-    private const val STEP_COUNT = 3
+    private const val STEP_SERVICE = 2
+    private const val STEP_SHORTCUT = 3
+    private const val STEP_MIC = 4
+    private const val STEP_PHONE = 5
+    private const val STEP_CONTACTS = 6
+    private const val STEP_MODEL = 7
+    private const val STEP_SAY = 8
+    private const val STEP_DONE = 9
+    private const val STEP_COUNT = 10
 
-    private fun prefs(context: Context) =
-      SharedPreferencesUtils.getSharedPreferences(context)
+    private fun prefs(context: Context) = SharedPreferencesUtils.getSharedPreferences(context)
 
     /** Whether setup has been finished or skipped through. */
-    @JvmStatic
-    fun isDone(context: Context): Boolean = prefs(context).getBoolean(KEY_DONE, false)
+    @JvmStatic fun isDone(context: Context): Boolean = prefs(context).getBoolean(KEY_DONE, false)
 
     /** Starts setup from the first screen, for the settings entry that runs it again. */
     @JvmStatic
