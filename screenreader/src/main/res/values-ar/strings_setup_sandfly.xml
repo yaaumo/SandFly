@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="setup_step_of">الخطوة <xliff:g id="number" example="2">%1$d</xliff:g> من <xliff:g id="total" example="12">%2$d</xliff:g></string>
+    <string name="setup_welcome_title">أهلاً بك في ساندفلاي</string>
+    <string name="setup_welcome_body">هذا عرض قصير لإعداد التطبيق أول مرة. كل خطوة تسأل عن شيء واحد، ويمكن تخطيها. يمكن لشخص مبصر أن يساعدك في المرة الأولى، وبعدها تستخدم التطبيق لوحدك.</string>
+    <string name="setup_who_helper">يوجد شخص يساعدني الآن</string>
+    <string name="setup_who_alone">أنا أعمل هذا لوحدي</string>
+    <string name="setup_voice_title">تجربة الميكروفون</string>
+    <string name="setup_voice_body">قل بضع كلمات بعد النغمة. سيعرض الهاتف ما سمعه.</string>
+    <string name="setup_voice_try">جرّب الميكروفون</string>
+    <string name="setup_voice_prompt">قل بضع كلمات</string>
+    <string name="setup_voice_heard">سمع الهاتف: <xliff:g id="text" example="مرحبا">%1$s</xliff:g></string>
+    <string name="setup_voice_none">لم يُسمع شيء. يمكنك المحاولة مرة أخرى أو تخطي هذه الخطوة.</string>
+    <string name="setup_voice_missing">لا يوجد مُعرّف كلام مثبت على هذا الهاتف. يمكنك تخطي هذه الخطوة، وساندفلاي يستطيع استخدام المُعرّف الخاص به لاحقاً.</string>
+    <string name="setup_done_title">الإعداد على وشك الانتهاء</string>
+    <string name="setup_done_body">بقية خطوات الإعداد قيد التجهيز.</string>
+    <string name="setup_next">التالي</string>
+    <string name="setup_back">رجوع</string>
+    <string name="setup_skip">تخطي هذه الخطوة</string>
+    <string name="setup_finish">إنهاء الإعداد</string>
+    <string name="title_pref_run_setup">إعادة الإعداد من جديد</string>
+    <string name="summary_pref_run_setup">امشِ في خطوات الإعداد الأولى مرة أخرى، خطوة بخطوة</string>
+</resources>
