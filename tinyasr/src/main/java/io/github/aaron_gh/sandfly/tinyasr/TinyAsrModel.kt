@@ -16,7 +16,7 @@
 
 package io.github.aaron_gh.sandfly.tinyasr
 
-import io.github.aaron_gh.sandfly.libraries.utils.log.LogUtils
+import android.util.Log
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -57,7 +57,7 @@ private constructor(private val handle: Long, val languages: List<String>) {
           }
         }
       } catch (e: Exception) {
-        LogUtils.w(TAG, "Unreadable piece: %s", e.toString())
+        Log.w(TAG, "Unreadable piece: ${e}")
       }
     }
     return builder.toString().trim()
@@ -84,7 +84,7 @@ private constructor(private val handle: Long, val languages: List<String>) {
       if (!vad.isFile) return null
       val handle = NativeTinyAsr.load(asr.absolutePath, vad.absolutePath)
       if (handle == 0L) {
-        LogUtils.w(TAG, "Cannot load the model: %s", NativeTinyAsr.lastError())
+        Log.w(TAG, "Cannot load the model: ${NativeTinyAsr.lastError()}")
         return null
       }
       val codes =
@@ -108,7 +108,7 @@ private constructor(private val handle: Long, val languages: List<String>) {
         }
         plain
       } catch (e: Exception) {
-        LogUtils.w(TAG, "Cannot unpack the model: %s", e.toString())
+        Log.w(TAG, "Cannot unpack the model: $e")
         plain.delete()
         null
       }
