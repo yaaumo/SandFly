@@ -18,11 +18,18 @@ package io.github.aaron_gh.sandfly.screenreader.handsfree
 
 import android.app.ActivityManager
 import android.content.Context
+import android.speech.tts.TextToSpeech
 import io.github.aaron_gh.sandfly.libraries.utils.log.LogUtils
+import io.github.aaron_gh.sandfly.screenreader.Feedback
+import io.github.aaron_gh.sandfly.screenreader.R
+import io.github.aaron_gh.sandfly.screenreader.SandFlyService
 import io.github.aaron_gh.sandfly.screenreader.actor.voicecommands.VoiceCommandActor
 import io.github.aaron_gh.sandfly.screenreader.actor.voicecommands.WakePhrase
 import io.github.aaron_gh.sandfly.screenreader.dictation.SandflyDictation
 import io.github.aaron_gh.sandfly.utils.SharedPreferencesUtils
+import io.github.aaron_gh.sandfly.utils.output.FeedbackItem
+import io.github.aaron_gh.sandfly.utils.output.SpeechController.SpeakOptions
+import java.util.Locale
 
 /**
  * Listens without a gesture (session of the hands-free mode), so that a command can be said from across a room. Off until the user
@@ -166,6 +173,25 @@ object HandsFreeSession {
     } catch (e: Throwable) {
       -1L
     }
+
+  /**
+   * What to play for [messageRes] when the mode is switched on, off or fails: the message itself
+   * when the phone can speak Arabic, and a short tone when it cannot, so that starting, stopping or
+   * failing is never silent.
+   */
+  @JvmStatic
+  fun feedbackFor(service: SandFlyService, messageRes: Int): Feedback.Part.Builder {
+    val tts = service.speechController?.failoverTts
+    val speaksArabic =
+      tts != null && tts.isLanguageAvailable(Locale("ar")) >= TextToSpeech.LANG_AVAILABLE
+    if (speaksArabic) {
+      return Feedback.speech(
+        service.getString(messageRes),
+        SpeakOptions.create().setFlags(FeedbackItem.FLAG_FORCE_FEEDBACK_ALL))
+    }
+    return Feedback.sound(
+      if (messageRes == R.string.hands_free_now_on) R.raw.chime_up else R.raw.chime_down)
+  }
 
   private fun prefs(context: Context) = SharedPreferencesUtils.getSharedPreferences(context)
 }
