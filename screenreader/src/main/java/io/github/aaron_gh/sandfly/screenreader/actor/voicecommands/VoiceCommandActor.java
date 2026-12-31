@@ -237,6 +237,17 @@ public class VoiceCommandActor implements SpeechRecognizerRequester {
   }
 
   /**
+   * Handles what the hands-free listening session heard. Fork addition: it goes to the same engine
+   * as a spoken command, which ignores it unless it starts with the wake phrase, or answers a
+   * confirmation that is waiting.
+   */
+  public void handleHandsFree(String text) {
+    if (engine != null) {
+      engine.handle(text, true);
+    }
+  }
+
+  /**
    * Opens the microphone for the answer to a confirmation: the next result is the answer, not a new
    * command. Fork addition, used by VoiceCommandEngine before it runs a risky command.
    */
