@@ -446,4 +446,7 @@
   <string name="voice_confirm_call">call %1$s</string>
   <string name="voice_confirm_message">send a message to %1$s</string>
   <string name="voice_confirm_cancelled">Cancelled. Nothing was done.</string>
+  <!-- Fork addition: why the hands-free mode cannot start. -->
+  <string name="hands_free_no_dictation">Hands-free needs a speech recognizer. Choose one under Typing, Dictation.</string>
+  <string name="hands_free_low_memory">Not enough free memory for hands-free. Close some apps and try again.</string>
 </resources>
