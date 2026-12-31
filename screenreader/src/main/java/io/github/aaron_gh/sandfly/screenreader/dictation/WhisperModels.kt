@@ -229,6 +229,7 @@ class WhisperModels private constructor(context: Context) {
             "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98",
           ),
         ),
+    ),
     TINYASR_AR(
       "tinyasr-ar",
       "TinyASR Arabic (Sudanese)",
