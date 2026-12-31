@@ -2061,7 +2061,7 @@ public class GestureController {
       NvdaRemote.toggleGestureKeys();
     } else if (action.equals(service.getString(R.string.shortcut_value_hands_free))) {
       int message;
-      if (HandsFreeSession.getIsRunning()) {
+      if (HandsFreeSession.INSTANCE.getIsRunning()) {
         HandsFreeSession.stop(service);
         message = R.string.hands_free_now_off;
       } else {
