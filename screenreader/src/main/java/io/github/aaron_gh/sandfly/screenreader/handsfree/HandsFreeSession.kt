@@ -18,7 +18,6 @@ package io.github.aaron_gh.sandfly.screenreader.handsfree
 
 import android.app.ActivityManager
 import android.content.Context
-import android.speech.tts.TextToSpeech
 import io.github.aaron_gh.sandfly.libraries.utils.log.LogUtils
 import io.github.aaron_gh.sandfly.screenreader.Feedback
 import io.github.aaron_gh.sandfly.screenreader.R
@@ -29,7 +28,6 @@ import io.github.aaron_gh.sandfly.screenreader.dictation.SandflyDictation
 import io.github.aaron_gh.sandfly.utils.SharedPreferencesUtils
 import io.github.aaron_gh.sandfly.utils.output.FeedbackItem
 import io.github.aaron_gh.sandfly.utils.output.SpeechController.SpeakOptions
-import java.util.Locale
 
 /**
  * Listens without a gesture (session of the hands-free mode), so that a command can be said from across a room. Off until the user
@@ -41,6 +39,9 @@ import java.util.Locale
  * Fork addition. Nothing here runs unless the setting is on.
  */
 object HandsFreeSession {
+  /** The language code of the messages this mode speaks. */
+  private const val ARABIC = "ar"
+
   private const val TAG = "HandsFreeSession"
 
   /** Whether the mode is on. Off by default. */
@@ -181,9 +182,9 @@ object HandsFreeSession {
    */
   @JvmStatic
   fun feedbackFor(service: SandFlyService, messageRes: Int): Feedback.Part.Builder {
-    val tts = service.speechController?.failoverTts
-    val speaksArabic =
-      tts != null && tts.isLanguageAvailable(Locale("ar")) >= TextToSpeech.LANG_AVAILABLE
+    // The voices the phone's engine lists, not a language query: the engine has no public one.
+    val voices = service.speechController?.failoverTts?.voices
+    val speaksArabic = voices != null && voices.any { it.locale?.language == ARABIC }
     if (speaksArabic) {
       return Feedback.speech(
         service.getString(messageRes),
