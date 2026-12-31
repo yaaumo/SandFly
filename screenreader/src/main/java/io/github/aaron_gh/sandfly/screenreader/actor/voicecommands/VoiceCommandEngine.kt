@@ -25,7 +25,7 @@ import io.github.aaron_gh.sandfly.screenreader.Feedback
 import io.github.aaron_gh.sandfly.screenreader.R
 import io.github.aaron_gh.sandfly.screenreader.SandFlyService
 import io.github.aaron_gh.sandfly.screenreader.actor.gemini.AiAnswerLanguage
-import io.github.aaron_gh.sandfly.screenreader.handsfree.HandsFree
+import io.github.aaron_gh.sandfly.screenreader.handsfree.HandsFreeSession
 import io.github.aaron_gh.sandfly.screenreader.actor.gemini.AiTextRequests
 import io.github.aaron_gh.sandfly.utils.Performance.EVENT_ID_UNTRACKED
 import io.github.aaron_gh.sandfly.utils.SharedPreferencesUtils
@@ -77,7 +77,7 @@ class VoiceCommandEngine(
     }
     val text =
       if (fromHandsFree) {
-        WakePhrase.commandFrom(said, locale(), HandsFree.phrase(service)) ?: return
+        WakePhrase.commandFrom(said, locale(), HandsFreeSession.phrase(service)) ?: return
       } else {
         said
       }
@@ -131,7 +131,7 @@ class VoiceCommandEngine(
     } else {
       say(service.getString(R.string.voice_confirm_cancelled))
     }
-    if (handsFree) mainHandler.postDelayed({ HandsFree.resume() }, COMMAND_RESUME_MS)
+    if (handsFree) mainHandler.postDelayed({ HandsFreeSession.resume() }, COMMAND_RESUME_MS)
   }
 
   /** Drops the steps waiting for an answer, as when nothing was heard, and says so. */
@@ -139,7 +139,7 @@ class VoiceCommandEngine(
     if (pending == null) return
     pending = null
     say(service.getString(R.string.voice_confirm_cancelled))
-    if (handsFree) mainHandler.postDelayed({ HandsFree.resume() }, COMMAND_RESUME_MS)
+    if (handsFree) mainHandler.postDelayed({ HandsFreeSession.resume() }, COMMAND_RESUME_MS)
   }
 
   /**
@@ -184,8 +184,8 @@ class VoiceCommandEngine(
     }
     if (handsFree) {
       // Its own speech would otherwise be taken as the next command.
-      HandsFree.pause()
-      mainHandler.postDelayed({ HandsFree.resume() }, COMMAND_RESUME_MS)
+      HandsFreeSession.pause()
+      mainHandler.postDelayed({ HandsFreeSession.resume() }, COMMAND_RESUME_MS)
     }
     VoicePlanRunner.run(service, steps, locale, legacy = { text -> processor.handleIfRecognized(text) })
   }
