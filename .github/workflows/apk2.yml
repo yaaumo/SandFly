@@ -39,27 +39,40 @@ jobs:
       - name: TinyASR library
         run: |
           set -e
-          NDK_DIR="$ANDROID_SDK_ROOT/ndk/27.3.13750724"
-          if [ ! -d "$NDK_DIR" ]; then
-            yes | sdkmanager --install "ndk;27.3.13750724" > /dev/null
-          fi
-          TOOLCHAIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          git clone --quiet https://github.com/dkaraush/tinyasr "$RUNNER_TEMP/tinyasr-src"
-          cd "$RUNNER_TEMP/tinyasr-src"
-          git checkout --quiet b96f6cd1c8d98f86b74098f58cad70a89b64b7c6
-          build() {
-            target="$1"; abi="$2"; linker="$3"
-            env "CARGO_TARGET_$(echo "$target" | tr 'a-z-' 'A-Z_')_LINKER=$TOOLCHAIN/$linker" \
-              cargo build --release --features c-api --target "$target"
-            mkdir -p "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/libs/$abi"
-            cp "target/$target/release/libtinyasr.a" "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/libs/$abi/"
+          LOG=/tmp/tinyasr-build.log
+          build_all() {
+            NDK_DIR="$ANDROID_SDK_ROOT/ndk/27.3.13750724"
+            if [ ! -d "$NDK_DIR" ]; then
+              yes | sdkmanager --install "ndk;27.3.13750724" > /dev/null
+            fi
+            TOOLCHAIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin"
+            git clone --quiet https://github.com/dkaraush/tinyasr "$RUNNER_TEMP/tinyasr-src"
+            cd "$RUNNER_TEMP/tinyasr-src"
+            git checkout --quiet b96f6cd1c8d98f86b74098f58cad70a89b64b7c6
+            build() {
+              target="$1"; abi="$2"; cc="$3"
+              env "CARGO_TARGET_$(echo "$target" | tr 'a-z-' 'A-Z_')_LINKER=$TOOLCHAIN/$cc" \
+                "CC_$target=$TOOLCHAIN/$cc" \
+                "AR_$target=$TOOLCHAIN/llvm-ar" \
+                cargo build --release --features c-api --target "$target"
+              mkdir -p "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/libs/$abi"
+              cp "target/$target/release/libtinyasr.a" "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/libs/$abi/"
+            }
+            build aarch64-linux-android arm64-v8a aarch64-linux-android21-clang
+            build armv7-linux-androideabi armeabi-v7a armv7a-linux-androideabi21-clang
+            build x86_64-linux-android x86_64 x86_64-linux-android21-clang
+            mkdir -p "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/include"
+            cp include/tinyasr.h "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/include/"
+            find "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/libs" -name '*.a' -printf '%p %k KB\n'
           }
-          build aarch64-linux-android arm64-v8a aarch64-linux-android21-clang
-          build armv7-linux-androideabi armeabi-v7a armv7a-linux-androideabi21-clang
-          build x86_64-linux-android x86_64 x86_64-linux-android21-clang
-          mkdir -p "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/include"
-          cp include/tinyasr.h "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/include/"
-          find "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/libs" -name '*.a' -printf '%p %k KB\n'
+          if ! build_all > "$LOG" 2>&1; then
+            echo '### The TinyASR build failed' >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 60 "$LOG" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          tail -n 10 "$LOG"
       - run: chmod +x gradlew
       - run: ./gradlew :assemblePhoneFullDebug --no-daemon
       - name: Collect APKs
