@@ -42,6 +42,14 @@ object WhisperEngines {
     keepLoadedMs: Long,
   ): SpeechTranscriber? = null
 
+  @JvmStatic fun tinyAsrAvailable(): Boolean = false
+
+  fun tinyAsrTranscriber(
+    context: Context,
+    files: List<File>,
+    keepLoadedMs: Long,
+  ): SpeechTranscriber? = null
+
   fun loadsGigaam(file: File): Boolean? = null
 
   fun releaseKept(file: File? = null) {}
