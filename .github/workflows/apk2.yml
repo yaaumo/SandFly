@@ -13,7 +13,7 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools
+          packages: 'platform-tools,ndk;27.3.13750724'
       # Signs with the fork's own key from the repository secrets, so that each build can be
       # installed over the one before it and keeps the app's data. Without the secrets the build
       # still runs, signed with the runner's throwaway debug key.
@@ -30,6 +30,31 @@ jobs:
           else
             echo "No signing key in the secrets; this build will be signed with the debug key."
           fi
+      # TinyASR's recognizer is Rust, and Gradle has no Rust toolchain: build its C library here,
+      # for each ABI the app ships, and leave it where the tinyasr module links it from. If this
+      # step is skipped, that module builds nothing and the app simply has no TinyASR engine.
+      - name: TinyASR library
+        run: |
+          set -e
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          NDK="$ANDROID_SDK_ROOT/ndk/27.3.13750724"
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          git clone --quiet https://github.com/dkaraush/tinyasr "$RUNNER_TEMP/tinyasr-src"
+          cd "$RUNNER_TEMP/tinyasr-src"
+          git checkout --quiet b96f6cd1c8d98f86b74098f58cad70a89b64b7c6
+          build() {
+            target="$1"; abi="$2"; linker="$3"
+            env "CARGO_TARGET_$(echo "$target" | tr 'a-z-' 'A-Z_')_LINKER=$TOOLCHAIN/$linker" \
+              cargo build --release --features c-api --target "$target"
+            mkdir -p "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/libs/$abi"
+            cp "target/$target/release/libtinyasr.a" "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/libs/$abi/"
+          }
+          build aarch64-linux-android arm64-v8a aarch64-linux-android21-clang
+          build armv7-linux-androideabi armeabi-v7a armv7a-linux-androideabi21-clang
+          build x86_64-linux-android x86_64 x86_64-linux-android21-clang
+          mkdir -p "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/include"
+          cp include/tinyasr.h "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/include/"
+          find "$GITHUB_WORKSPACE/tinyasr/src/main/cpp/libs" -name '*.a' -printf '%p %k KB\n'
       - run: chmod +x gradlew
       - run: ./gradlew :assemblePhoneFullDebug --no-daemon
       - name: Collect APKs
